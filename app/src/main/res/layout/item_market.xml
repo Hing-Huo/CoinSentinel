@@ -17,7 +17,7 @@
   - 价格与涨跌之间保留一道 1dp 竖线，涨跌列定宽右对齐；
   - 所有既有 id 保留：tvSymbol/tvMode/tvPrice/tvChange/tvMeta/tvHigh/tvSparkPeriod/sparkline。
 -->
-<com.coinsentinel.ui.TicketCardView xmlns:android="http://schemas.android.com/apk/res/android"
+<com.coinsentinel.oss.ui.TicketCardView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginStart="@dimen/space_xs"
@@ -36,7 +36,7 @@
 
         <!-- 底层：迷你走势线背景（价格采样序列，由 MarketAdapter 推送）。
              padding 内缩避开卡片圆角与左右半圆凹口，其余区域铺满整卡高度 -->
-        <com.coinsentinel.ui.SparklineView
+        <com.coinsentinel.oss.ui.SparklineView
             android:id="@+id/sparkline"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
@@ -208,4 +208,4 @@
         </LinearLayout>
     </FrameLayout>
 
-</com.coinsentinel.ui.TicketCardView>
+</com.coinsentinel.oss.ui.TicketCardView>

@@ -11,12 +11,12 @@ def cloudRelaySeedIp = (project.findProperty("CS_CLOUD_RELAY_SEED_IP")
     ?: System.getenv("CS_CLOUD_RELAY_SEED_IP") ?: "").toString().trim()
 
 android {
-    namespace 'com.coinsentinel'
+    namespace 'com.coinsentinel.oss'
     compileSdk 33
     buildToolsVersion "34.0.0"
 
     defaultConfig {
-        applicationId "com.coinsentinel"
+        applicationId "com.coinsentinel.oss"
         minSdk 24
         targetSdk 33
         versionCode 300
@@ -33,14 +33,14 @@ android {
     productFlavors {
         cloud {
             dimension "relay"
-            applicationId "com.coinsentinel"
+            applicationId "com.coinsentinel.oss"
             manifestPlaceholders = [appLabel: "币哨"]
             buildConfigField "String", "DEFAULT_RELAY_BASE", "\"${cloudRelayBase}\""
             buildConfigField "String", "DEFAULT_RELAY_SEED_IP", "\"${cloudRelaySeedIp}\""
         }
         selfhosted {
             dimension "relay"
-            applicationId "com.coinsentinel.selfhosted"
+            applicationId "com.coinsentinel.oss.selfhosted"
             manifestPlaceholders = [appLabel: "币哨·自建"]
             buildConfigField "String", "DEFAULT_RELAY_BASE", "\"\""
             buildConfigField "String", "DEFAULT_RELAY_SEED_IP", "\"\""

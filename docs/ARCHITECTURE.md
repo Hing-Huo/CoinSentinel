@@ -5,10 +5,10 @@
 原生 Kotlin Android 应用，无图表库、无 Room、无 DI。
 
 - `data/`：配置、规则、历史、格式化、`RelayConfig` / `RelayUrl`（中继地址归一化与脱敏）
-- `net/`：行情/WS、K 线、资金费率、洞察、情绪、事件、背离雷达、诊断
+- `net/`：行情/WS、K 线、资金费率、洞察、情绪、背离雷达、诊断
 - `engine/`：规则引擎、挂单追踪已移除；保留规则策略、回测、告警上下文
 - `service/`：前台监控服务、通知、响铃、开机自启
-- `feature/` 与 `ui/`：行情、告警、设置、历史、情绪 chip、背离雷达、洞察等界面
+- `feature/` 与 `ui/`：行情、告警、设置、历史、情绪 chip、背离雷达（全新矢量图标）、洞察等界面
 
 ### 中继配置
 
@@ -22,14 +22,14 @@
 
 ### 两个构建版本
 
-- `cloud`：`applicationId com.coinsentinel`，应用名“币哨”，构建时注入默认中继。
-- `selfhosted`：`applicationId com.coinsentinel.selfhosted`，应用名“币哨·自建”，默认中继恒为空。
+- `cloud`：`applicationId com.coinsentinel.oss`，应用名“币哨”，构建时注入默认中继。
+- `selfhosted`：`applicationId com.coinsentinel.oss.selfhosted`，应用名“币哨·自建”，默认中继恒为空。
 
 构建期校验位于 `app/build.gradle`：`cloud` release 缺合法 HTTPS 地址直接失败；`selfhosted` 检测到任何云地址直接失败。
 
 ### 已移除模块
 
-新闻交易、成交大单、大额挂单监控、持仓量变化检测、风险/波动/插针/尾险、模型实验室、急变模拟盘、自动诊断上报、局域网灯带桥接均已删除；对应配置、布局、测试与后台链路一并清理。
+新闻交易、新闻模块（事件/新闻/翻译）、唐奇安通道、成交大单、大额挂单监控、持仓量变化检测、风险/波动/插针/尾险、模型实验室、急变模拟盘、自动诊断上报、局域网灯带桥接均已删除；对应配置、布局、测试与后台链路一并清理。
 
 ## 参考中继
 

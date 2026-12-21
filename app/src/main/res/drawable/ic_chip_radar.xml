@@ -1,21 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 背离雷达 chip 图标：两根金色立柱 + 顶上两点（金），对应参考图该位置的暖金图标 -->
+<!-- 背离雷达 chip 图标：与雷达页新视觉一致的扫描环 + 指针 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="11dp"
-    android:height="11dp"
+    android:width="12dp"
+    android:height="12dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-
     <path
-        android:pathData="M4.4,9.4 L8.8,9.4 L8.8,21 L4.4,21 Z"
-        android:fillColor="#C9A56C" />
+        android:fillColor="#00000000"
+        android:pathData="M12,3 A9,9 0 0 1 21,12"
+        android:strokeColor="#E2BE7A"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.2" />
     <path
-        android:pathData="M15.2,9.4 L19.6,9.4 L19.6,21 L15.2,21 Z"
-        android:fillColor="#B8925A" />
+        android:fillColor="#00000000"
+        android:pathData="M12,8 A4,4 0 0 1 16,12"
+        android:strokeColor="#C9A56C"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.8" />
     <path
-        android:pathData="M6.6,3.4 m-2.2,0 a2.2,2.2 0,1 1,4.4 0 a2.2,2.2 0,1 1,-4.4 0"
-        android:fillColor="#E4C293" />
+        android:fillColor="#00000000"
+        android:pathData="M12,12 L18,6"
+        android:strokeColor="#F0D49B"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.2" />
     <path
-        android:pathData="M17.4,3.4 m-2.2,0 a2.2,2.2 0,1 1,4.4 0 a2.2,2.2 0,1 1,-4.4 0"
-        android:fillColor="#D3AB74" />
+        android:fillColor="#F0D49B"
+        android:pathData="M12,10 A2,2 0 1 1 11.99,10 Z" />
 </vector>

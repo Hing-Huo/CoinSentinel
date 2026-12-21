@@ -6,7 +6,7 @@
 
 | 接口 | 说明 |
 |---|---|
-| `GET /__capabilities` | 返回 `{ok:true, api:1, features:[...]}`；`features` 可取 `relay`、`emotion`、`radar`、`baseline`、`news` |
+| `GET /__capabilities` | 返回 `{ok:true, api:1, features:[...]}`；`features` 可取 `relay`、`emotion`、`radar`、`baseline` |
 | `GET /fapi/v1/ping` | 测试连接 |
 
 ## 行情转发（只读）
@@ -37,7 +37,6 @@
 
 - `GET /scan?period=2h`：2 小时背离榜单。响应需包含 `ok`、`period`、`ts`、`sample`、`valid`、`minOi`、`minDiv`、`minExt`、`buckets`（`planter/pullback/resonance/breakout/panic/extreme`）。
 - `GET /history/baseline?symbol=BTC`：历史基准。
-- `GET /events`、`/events/article`、`/news/push`、`/news/search`：新闻信息流。
 
 扩展能力缺失时 App 会显示不可用，不影响核心功能。
 

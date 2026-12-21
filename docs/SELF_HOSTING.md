@@ -38,7 +38,7 @@ https://你的域名/<CS_TOKEN>
 - `/emotion` 恐慌指数
 - `/__capabilities`
 
-不包含：背离雷达 `/scan?period=2h`、历史基准 `/history/baseline`、新闻 `/events*` / `/news*`。这些页面在参考中继下会显示不可用；如需完整能力，请按 `RELAY_API.md` 扩展你的中继。
+不包含：背离雷达 `/scan?period=2h`、历史基准 `/history/baseline`。这些页面在参考中继下会显示不可用；如需完整能力，请按 `RELAY_API.md` 扩展你的中继。
 
 ## 安全建议
 

@@ -5,7 +5,7 @@
   - 顶部不再画 1dp 分隔线：参考图标题栏与 chip 行之间没有横线，靠间距分层；
   - chip 行：情绪 / 基准 / 背离雷达 / 事件 四个入口放进 HorizontalScrollView（吃掉剩余宽度），
     「排序」「+ 添加币种」wrap_content 钉在右侧，屏幕再窄也不会被 chip 挤出去；
-  - chip 图标用自绘矢量（ic_chip_baseline / ic_chip_radar / ic_chip_event）替代 emoji：
+  - chip 图标用自绘矢量（ic_chip_baseline / ic_chip_radar）替代 emoji：
     emoji 在不同机型上字形和配色都不一样，参考图是固定的绿色柱 / 金色柱 / 浅色卡片块；
   - 选中态「情绪」是暖沙实底 + 深棕字、无图标（参考图如此），未选中是深炭底 + 细描边；
   - 所有既有 id 保留。
@@ -72,24 +72,7 @@
                     android:text="背离雷达"
                     android:textColor="@color/fusion_chip_ink"
                     android:textSize="@dimen/font_chip" />
-
-                
-
                 <TextView
-                    android:id="@+id/btnNews"
-                    android:layout_width="wrap_content"
-                    android:layout_height="@dimen/chip_height"
-                    android:background="@drawable/bg_chip_fusion"
-                    android:gravity="center"
-                    android:drawableStart="@drawable/ic_chip_event"
-                    android:drawablePadding="5dp"
-                    android:paddingStart="6dp"
-                    android:paddingEnd="6dp"
-                    android:layout_marginEnd="4dp"
-                    android:text="新闻"
-                    android:textColor="@color/fusion_chip_ink"
-                    android:textSize="@dimen/font_chip" />
-<TextView
                     android:id="@+id/btnSort"
                     android:layout_width="wrap_content"
                     android:layout_height="@dimen/chip_height"
