@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  主界面骨架（深色 · 参考图复刻）
+
+  - 页面底：@drawable/bg_page_champagne —— 左上暖光 #191A17 渐变到右下 #121311。
+    必须用 drawable 而不是 @color/paper_bg：纯色会把 windowBackground 的渐变整块盖住，
+    参考图那种「左上有一点暖光」的效果就没了；
+  - 标题「币哨」20sp / 700 / paper_ink，右侧 SENTINEL 11sp 字距 0.18；
+  - 右上运行态 11sp / paper_ink2 + 右侧状态点（dot_on/dot_off）；
+  - 底部 tab 区 nav_bg，上沿 1dp paper_rule 细线。
+
+  注意：tab 选中色由 MainActivity.tintTab() 在运行时设置（brick / paper_ink3），
+  XML 这里是首帧默认值；颜色最终以代码为准。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/bg_page_fusion">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="@dimen/space_l"
+        android:paddingEnd="@dimen/space_l"
+        android:paddingTop="10dp"
+        android:paddingBottom="18dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/app_name"
+            android:textColor="@color/fusion_symbol"
+            android:textSize="22sp"
+            android:fontFamily="serif"
+            android:letterSpacing="0.04"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="7dp"
+            android:text="SENTINEL"
+            android:textColor="@color/fusion_gold"
+            android:textSize="11sp"
+            android:letterSpacing="0.18" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/tvStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxWidth="148dp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="未启动"
+            android:textColor="@color/paper_ink2"
+            android:textSize="11sp" />
+
+        <View
+            android:id="@+id/dotStatus"
+            android:layout_width="7dp"
+            android:layout_height="7dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/dot_off" />
+    </LinearLayout>
+
+    <!--
+      通知权限被关时的常驻提示。
+      没有这条的时候：用户手滑点了「不允许」，之后所有报警都只写进历史、
+      不出声不弹通知（Notifier 会降级成"只记历史"），而界面上一点提示都没有，
+      用户只会以为"这软件坏了不报警"。放进告警 App 里这是致命的沉默。
+
+      配色从深红（#3A1E1E 底 + #FF7B7B 字）改成纸感暖黄：它是要用户处理的提示，
+      不是报警本身，不该比行情更抢眼；高度（上下 10dp 内边距）保持不变。
+    -->
+    <TextView
+        android:id="@+id/tvPermBanner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/paper_notice"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:textColor="@color/paper_notice_ink"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
+    <FrameLayout
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/paper_rule" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/nav_bar_h"
+        android:orientation="horizontal"
+android:background="@color/nav_bg">
+
+        <LinearLayout
+            android:id="@+id/tabMarket"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center">
+
+            <ImageView
+                android:id="@+id/icMarket"
+                android:layout_width="21dp"
+                android:layout_height="21dp"
+                android:src="@drawable/ic_nav_market"
+                app:tint="@color/brick"
+                android:contentDescription="@string/tab_market" />
+
+            <TextView
+                android:id="@+id/lbMarket"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:text="@string/tab_market"
+                android:textColor="@color/brick"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <LinearLayout
+
+            android:id="@+id/tabAlert"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center">
+
+            <ImageView
+                android:id="@+id/icAlert"
+                android:layout_width="21dp"
+                android:layout_height="21dp"
+                android:src="@drawable/ic_nav_alert"
+                app:tint="@color/paper_ink3"
+                android:contentDescription="@string/tab_alert" />
+
+            <TextView
+                android:id="@+id/lbAlert"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:text="@string/tab_alert"
+                android:textColor="@color/paper_ink3"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/tabSetting"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center">
+
+            <ImageView
+                android:id="@+id/icSetting"
+                android:layout_width="21dp"
+                android:layout_height="21dp"
+                android:src="@drawable/ic_nav_settings"
+                app:tint="@color/paper_ink3"
+                android:contentDescription="@string/tab_setting" />
+
+            <TextView
+                android:id="@+id/lbSetting"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:text="@string/tab_setting"
+                android:textColor="@color/paper_ink3"
+                android:textSize="11sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+</LinearLayout>

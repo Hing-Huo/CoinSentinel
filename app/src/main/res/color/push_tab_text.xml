@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 推送渠道芯片的文字色：选中金色，未选中暗色 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true" android:color="@color/gold" />
+    <item android:color="@color/text_dim" />
+</selector>

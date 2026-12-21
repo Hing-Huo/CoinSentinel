@@ -1,0 +1,47 @@
+# 构建产物
+build/
+app/build/
+.gradle/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+dist/
+screenshots/
+
+# 本机配置
+local.properties
+.build-env/
+.tmpdb/
+
+# 密钥与凭证（绝不入库）
+keystore/
+*.jks
+*.keystore
+*.pem
+*.key
+.env
+.env.*
+!.env.example
+
+# IDE / 系统
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# 日志与临时文件
+*.log
+captures/
+*.db
+*.sqlite
+.[a-z0-9]*.png
+.[a-z0-9]*.xml
+/ui*.xml
+
+# Node
+node_modules/
+__pycache__/
+*.pyc
+venv/

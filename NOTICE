@@ -1,0 +1,13 @@
+CoinSentinel
+Copyright 2026 CoinSentinel contributors
+
+This product includes software developed by third parties:
+
+- AndroidX / AppCompat / RecyclerView / Core KTX — Apache License 2.0
+- OkHttp — Apache License 2.0
+- Kotlin / kotlinx.coroutines — Apache License 2.0
+- JUnit — Eclipse Public License 1.0
+- org.json — JSON License
+- Robolectric — MIT License
+
+Market data is provided by public exchange APIs and alternative.me. This project is not affiliated with or endorsed by any of these providers.

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  页面底（融合方案）：近黑 #090A0C + 顶部一层极淡的金色径向光。
+  参考图顶部有一道很轻的暖光，用 8% 金色的径向渐变还原，不改变整体暗调。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/fusion_bg" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:centerX="0.5"
+                android:centerY="0.0"
+                android:gradientRadius="420dp"
+                android:startColor="#14E3B869"
+                android:endColor="#00E3B869" />
+        </shape>
+    </item>
+</layer-list>

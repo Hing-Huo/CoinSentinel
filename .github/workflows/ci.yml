@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests (selfhosted)
+        run: ./gradlew :app:testSelfhostedDebugUnitTest --no-daemon
+      - name: Build selfhosted debug
+        run: ./gradlew :app:assembleSelfhostedDebug --no-daemon
+      - name: Build cloud debug with placeholder relay
+        run: ./gradlew :app:assembleCloudDebug -PCS_CLOUD_RELAY_BASE=https://relay.invalid --no-daemon
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

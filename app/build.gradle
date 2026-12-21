@@ -1,0 +1,168 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+// 默认中继地址只在发布 cloud 包时由 CI 通过 Secrets 注入。
+// selfhosted 包恒为空；源码、资源、测试中不出现真实地址。
+def cloudRelayBase = (project.findProperty("CS_CLOUD_RELAY_BASE")
+    ?: System.getenv("CS_CLOUD_RELAY_BASE") ?: "").toString().trim()
+def cloudRelaySeedIp = (project.findProperty("CS_CLOUD_RELAY_SEED_IP")
+    ?: System.getenv("CS_CLOUD_RELAY_SEED_IP") ?: "").toString().trim()
+
+android {
+    namespace 'com.coinsentinel'
+    compileSdk 33
+    buildToolsVersion "34.0.0"
+
+    defaultConfig {
+        applicationId "com.coinsentinel"
+        minSdk 24
+        targetSdk 33
+        versionCode 300
+        versionName "3.0.0"
+
+        resourceConfigurations += ['zh', 'en']
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    flavorDimensions += "relay"
+    productFlavors {
+        cloud {
+            dimension "relay"
+            applicationId "com.coinsentinel"
+            manifestPlaceholders = [appLabel: "币哨"]
+            buildConfigField "String", "DEFAULT_RELAY_BASE", "\"${cloudRelayBase}\""
+            buildConfigField "String", "DEFAULT_RELAY_SEED_IP", "\"${cloudRelaySeedIp}\""
+        }
+        selfhosted {
+            dimension "relay"
+            applicationId "com.coinsentinel.selfhosted"
+            manifestPlaceholders = [appLabel: "币哨·自建"]
+            buildConfigField "String", "DEFAULT_RELAY_BASE", "\"\""
+            buildConfigField "String", "DEFAULT_RELAY_SEED_IP", "\"\""
+        }
+    }
+
+    // 签名凭证只从本机 Gradle 属性 / 环境变量 / CI Secrets 读取。
+    // 缺失时 release 降级为 debug 签名，但发布流水线必须带 COIN_SIGNING_STRICT=true。
+    def ksPath = (project.findProperty("COIN_KEYSTORE") ?: System.getenv("COIN_KEYSTORE") ?: "").toString()
+    def ksPass = (project.findProperty("COIN_KEYSTORE_PASSWORD") ?: System.getenv("COIN_KEYSTORE_PASSWORD") ?: "").toString()
+    def ksAlias = (project.findProperty("COIN_KEY_ALIAS") ?: System.getenv("COIN_KEY_ALIAS") ?: "coinsentinel").toString()
+    def ksKeyPass = (project.findProperty("COIN_KEY_PASSWORD") ?: System.getenv("COIN_KEY_PASSWORD") ?: "").toString()
+    def hasReleaseKey = !ksPath.isEmpty() && file(ksPath).exists()
+
+    signingConfigs {
+        release {
+            if (hasReleaseKey) {
+                storeFile file(ksPath)
+                storePassword ksPass
+                keyAlias ksAlias
+                keyPassword ksKeyPass
+            }
+        }
+    }
+
+    def strictSigning = (project.findProperty("COIN_SIGNING_STRICT")
+        ?: System.getenv("COIN_SIGNING_STRICT") ?: "false").toString().toBoolean()
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            if (hasReleaseKey) {
+                if (ksPass.isEmpty()) {
+                    throw new GradleException("COIN_KEYSTORE 指向的文件存在，但 COIN_KEYSTORE_PASSWORD 为空")
+                }
+                signingConfig signingConfigs.release
+            } else {
+                def why = ksPath.isEmpty() ? "COIN_KEYSTORE 未配置" : "COIN_KEYSTORE 指向的文件不存在"
+                def warn = "[签名降级] ${why}；本次 release 包将使用 debug 签名，不能用于正式分发。"
+                project.logger.warn(warn)
+                if (strictSigning) throw new GradleException(warn)
+                signingConfig signingConfigs.debug
+            }
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        debug {
+            // 使用系统默认 debug 签名
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+
+    testOptions {
+        unitTests.returnDefaultValues = true
+        unitTests.includeAndroidResources = true
+    }
+
+    packagingOptions {
+        resources.excludes += [
+            'META-INF/*.kotlin_module',
+            'META-INF/DEPENDENCIES',
+            'META-INF/*.version',
+            '**/publicsuffixes.gz',
+            'DebugProbesKt.bin',
+            'kotlin-tooling-metadata.json'
+        ]
+    }
+
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+}
+
+// 构建期硬校验：cloud release 必须有合法 HTTPS 中继；selfhosted 绝不允许携带云地址。
+def isCloudRelease = { name ->
+    name == "assembleCloudRelease" || name == "bundleCloudRelease"
+}
+def isSelfhostedPackage = { name ->
+    name.startsWith("assembleSelfhosted") || name.startsWith("bundleSelfhosted")
+}
+tasks.configureEach { t ->
+    if (isCloudRelease(t.name)) {
+        t.doFirst {
+            if (!cloudRelayBase.startsWith("https://")) {
+                throw new GradleException("cloud release 必须通过 CS_CLOUD_RELAY_BASE 注入 https:// 中继地址")
+            }
+            if (cloudRelayBase.contains("?") || cloudRelayBase.contains("#")) {
+                throw new GradleException("CS_CLOUD_RELAY_BASE 不能包含 query 或 fragment")
+            }
+        }
+    }
+    if (isSelfhostedPackage(t.name)) {
+        t.doFirst {
+            if (cloudRelayBase || cloudRelaySeedIp) {
+                throw new GradleException("selfhosted 构建禁止携带 CS_CLOUD_RELAY_BASE / CS_CLOUD_RELAY_SEED_IP")
+            }
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'androidx.core:core-ktx:1.10.1'
+    implementation 'androidx.recyclerview:recyclerview:1.3.1'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20231013'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+}

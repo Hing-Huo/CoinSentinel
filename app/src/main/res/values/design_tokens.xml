@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  币哨 · 主界面令牌（2026-11-17 复刻用户参考图）
+  ───────────────────────────────────────────────────────────────────────────
+  取值来自参考图的逐像素采样（不是 VLM 估色），主界面与行情卡以此为准：
+
+    页面底      #131313（窗口层再叠一层左上暖光渐变 bg_page_champagne）
+    卡片渐变    #2B2B2E → #1E1E20 → #171719（左上偏亮，右下压深）
+    卡片描边    #2E2E30（1dp，只立边界不抢眼）
+    强调金      #D4B572（选中 chip / 徽标 / 波动 / ⚡ / 底栏选中）
+    选中胶囊    #DFBB93（实底）+ 深字 #2A1E10
+    主文字      #FFFFFF    次文字 #A5A19D    第三级 #8A867F    指标值 #BDB9B3
+    上涨        #4C9E74（参考图的低饱和青绿，不是 Material #4CAF50）
+    下跌        #C4584F（参考图的砖红，不是 Material #F44336）
+
+  尺寸（参考图按屏幕宽度等比换算到 360dp）：
+    页面左右 16dp / 卡片 横向内边距 12dp、上下 10/9dp、行间距 8dp、圆角 11dp
+    chip 高 30dp、圆角 8dp / 底栏 64dp
+    字号：价格 25sp、币名 15sp、涨跌 10.5sp、指标 10sp、徽标 9sp
+
+  命名沿用 paper_*（各处已引用），只改值；旧 surface_*/text_* 留给深色浮层。
+-->
+<resources>
+
+    <!-- ── 深色浮层（事件页 / 存档页 / 阅读器 / 设置弹层） ───────────────── -->
+    <color name="up">#F6465D</color>
+    <color name="accent">#F0B90B</color>
+    <color name="danger">#F6465D</color>
+    <color name="success">#2EBD85</color>
+
+    <!-- ── 主界面（参考图色值） ────────────────────────────────────────── -->
+    <color name="paper_bg">#131313</color>
+    <!-- 卡片渐变三段：左上偏亮 → 右下压深，参考图的"斜向暗光"
+         （实测参考图卡片填充 #252423 → #1A1A1C，中性偏暖，不带蓝） -->
+    <color name="paper_card_top">#262524</color>
+    <color name="paper_card_mid">#1D1C1B</color>
+    <color name="paper_card_bottom">#18181A</color>
+    <!-- 卡片描边：比卡片略亮一档，不抢眼（参考图描边实测 #2A2927 偏暖） -->
+    <color name="paper_border">#2F2C28</color>
+    <!-- 焦点卡（参考图第一张卡）：填充整体亮一档 + 暖金描边 -->
+    <color name="paper_card_top_on">#2D2B28</color>
+    <color name="paper_card_mid_on">#222120</color>
+    <color name="paper_card_bottom_on">#1B1A1B</color>
+    <color name="paper_border_on">#4E4130</color>
+    <color name="paper_rule">#2A2A2A</color>
+    <color name="paper_ink">#FFFFFF</color>
+    <color name="paper_ink2">#A5A19D</color>
+    <color name="paper_ink3">#8A867F</color>
+    <!-- 指标数值：比价格暗一档（参考图「11.83B」明显不是纯白） -->
+    <color name="paper_value">#BDB9B3</color>
+    <!-- 强调金 #D4B572 -->
+    <color name="brick">#D4B572</color>
+    <!-- 选中胶囊实底（参考图 #E1BC92 的暖沙色） -->
+    <!-- 选中胶囊上的深棕字 -->
+    <color name="on_gold">#2A1E10</color>
+    <!-- chip：未选中底 #1A1A1B + 描边 #2A2927 -->
+    <color name="chip_bg">#1A1A1B</color>
+    <color name="chip_stroke">#2A2927</color>
+    <color name="chip_ink">#C9C5BE</color>
+    <!-- 涨绿 / 跌红（低饱和口径） -->
+    <color name="up_green">#4C9E74</color>
+    <color name="paper_down">#C4584F</color>
+    <!-- 底部导航 -->
+    <color name="nav_bg">#1B1B1B</color>
+    <!-- 权限横幅 -->
+    <color name="paper_notice">#26221A</color>
+    <color name="paper_notice_ink">#D4B572</color>
+
+    <!-- ── 间距（参考图量得） ──────────────────────────────────────────── -->
+    <dimen name="space_xs">4dp</dimen>
+    <dimen name="space_s">8dp</dimen>
+    <dimen name="space_m">12dp</dimen>
+    <dimen name="space_l">16dp</dimen>
+
+    <!-- ── 圆角 ────────────────────────────────────────────────────────── -->
+    <!-- chip 是 8dp 小圆角矩形（参考图不是半圆胶囊） -->
+    <dimen name="radius_chip">8dp</dimen>
+
+
+    <!-- ── 关键尺寸 ────────────────────────────────────────────────────── -->
+    <dimen name="touch_min">48dp</dimen>
+    <dimen name="chip_height">30dp</dimen>
+
+    <dimen name="nav_bar_h">64dp</dimen>
+    <!-- 行情卡最小高度：参考图两行卡实测 94px / 宽度 490px，折算约 68dp -->
+    <dimen name="list_row_min">68dp</dimen>
+    <dimen name="card_gap">6dp</dimen>
+    <dimen name="spark_h">24dp</dimen>
+    <dimen name="paper_radius">11dp</dimen>
+
+    <!-- ── 字号（按参考图逐字量得：价格 19 / 币名 12.5 / 涨跌 11.5 / 指标 10）
+         价格与指标的字号比只有 1.9 倍——参考图是很克制的一档差距，
+         不是常见的「大价格 + 小灰字」；价格放大到 25sp 会让整张卡的比例失真。 ── -->
+    <dimen name="font_m">14sp</dimen>
+    <dimen name="font_s">11sp</dimen>
+    <dimen name="font_xs">9sp</dimen>
+    <dimen name="font_price">20sp</dimen>
+    <dimen name="font_symbol">13sp</dimen>
+    <dimen name="font_change">12sp</dimen>
+    <dimen name="font_meta">10sp</dimen>
+    <dimen name="font_badge">9sp</dimen>
+    <dimen name="font_chip">9.5sp</dimen>
+
+    <!-- ── 行情页融合方案（方案一版式 × 方案二黑金配色，2026-12-05） ──────────
+         只给行情页用，不影响其他页面仍在用的 paper_* / brick 令牌。 -->
+    <color name="fusion_bg">#090A0C</color>
+    <color name="fusion_card">#121417</color>
+    <color name="fusion_card_focus">#171A1E</color>
+    <!-- 卡片描边：20% 不透明度的金（#E3B869） -->
+    <color name="fusion_line">#33E3B869</color>
+    <color name="fusion_line_focus">#66E3B869</color>
+    <color name="fusion_gold">#E3B869</color>
+    <color name="fusion_on_gold">#17130A</color>
+    <color name="fusion_up">#3BD68A</color>
+    <color name="fusion_down">#F6465D</color>
+    <color name="fusion_t1">#ECEEF1</color>
+    <color name="fusion_t2">#8A9099</color>
+    <color name="fusion_t3">#5A6068</color>
+    <color name="fusion_symbol">#F1EEE6</color>
+    <color name="fusion_price">#F5F2EA</color>
+    <color name="fusion_value">#D9DDE2</color>
+    <!-- chip：未选中深炭底 + 暗金细描边；选中金色实底 -->
+    <color name="fusion_chip_bg">#14161A</color>
+    <color name="fusion_chip_stroke">#6BE3B869</color>
+    <color name="fusion_chip_ink">#D6DAE0</color>
+
+    <dimen name="fusion_radius">6dp</dimen>
+    <dimen name="fusion_pad_h">12dp</dimen>
+    <dimen name="fusion_pad_v">9dp</dimen>
+    <dimen name="fusion_notch">5dp</dimen>
+    <!-- v2.12.2：走势线改为铺满整卡的背景层，不再使用固定 18dp 高度条 -->
+    <dimen name="fusion_sep_h">22dp</dimen>
+    <dimen name="fusion_radius_chip">10dp</dimen>
+</resources>

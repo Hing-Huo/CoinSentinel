@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 背离雷达 chip 图标：两根金色立柱 + 顶上两点（金），对应参考图该位置的暖金图标 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="11dp"
+    android:height="11dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <path
+        android:pathData="M4.4,9.4 L8.8,9.4 L8.8,21 L4.4,21 Z"
+        android:fillColor="#C9A56C" />
+    <path
+        android:pathData="M15.2,9.4 L19.6,9.4 L19.6,21 L15.2,21 Z"
+        android:fillColor="#B8925A" />
+    <path
+        android:pathData="M6.6,3.4 m-2.2,0 a2.2,2.2 0,1 1,4.4 0 a2.2,2.2 0,1 1,-4.4 0"
+        android:fillColor="#E4C293" />
+    <path
+        android:pathData="M17.4,3.4 m-2.2,0 a2.2,2.2 0,1 1,4.4 0 a2.2,2.2 0,1 1,-4.4 0"
+        android:fillColor="#D3AB74" />
+</vector>

@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="7dp"
+    android:orientation="vertical"
+    android:paddingStart="15dp"
+    android:paddingEnd="14dp"
+    android:paddingTop="12dp"
+    android:paddingBottom="12dp"
+    android:background="@drawable/bg_card">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <!--
+          勾选框只在「选择导出」模式下出现。用 CheckBox 而不是自绘图标：
+          系统的选中/未选中态、无障碍读屏、点击热区都是现成的。
+          clickable=false 是有意的——整行都能点，不必精确点中小方块。
+        -->
+        <CheckBox
+            android:id="@+id/cbSelect"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
+            android:clickable="false"
+            android:focusable="false"
+            android:buttonTint="@color/gold"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvKind"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp"
+            android:background="@drawable/bg_chip"
+            android:text="规则"
+            android:textColor="@color/gold"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/tvHSymbol"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="BTCUSDT"
+            android:textColor="@color/text"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/tvHTime"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="10-19 22:31"
+            android:textColor="@color/text_faint"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvHTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="价格向上突破 · 价格 ≥ 65000.00"
+        android:textColor="@color/text_dim"
+        android:textSize="12sp"
+        android:lineSpacingExtra="2dp" />
+
+    <TextView
+        android:id="@+id/tvHPrice"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="65,120.50"
+        android:textColor="@color/text_faint"
+        android:textSize="11sp"
+        android:fontFamily="monospace" />
+
+</LinearLayout>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 行情页 chip 未选中（融合方案）：深炭底 + 暗金细描边 + 10dp 圆角；按下时描边转亮金 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="#1C1F24" />
+            <corners android:radius="@dimen/fusion_radius_chip" />
+            <stroke android:width="1dp" android:color="@color/fusion_gold" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/fusion_chip_bg" />
+            <corners android:radius="@dimen/fusion_radius_chip" />
+            <stroke android:width="1dp" android:color="@color/fusion_chip_stroke" />
+        </shape>
+    </item>
+</selector>

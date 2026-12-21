@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">币哨</string>
+    <string name="tab_market">行情</string>
+
+    <string name="tab_alert">告警</string>
+    <string name="tab_setting">设置</string>
+    <string name="empty_market">还没有监控的币种\n点右上角 + 添加</string>
+    <string name="empty_rule">还没有告警规则\n点下方按钮创建第一条</string>
+</resources>

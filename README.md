@@ -1,0 +1,105 @@
+# 币哨 · CoinSentinel（开源版）
+
+接入币安公开行情、按条件在手机上报警的 Android 应用。原生 Kotlin，核心行情与告警可直连交易所；可选的中继用于改善网络可达性，并提供市场情绪等扩展能力。
+
+> 本仓库是脱敏后的开源版本，不包含任何私有服务器地址、密钥、账号、内部文档或生产数据。
+
+## 两个构建版本
+
+| | 默认中继版（cloud） | 自建中继版（selfhosted） |
+|---|---|---|
+| 包名 | `com.coinsentinel` | `com.coinsentinel.selfhosted` |
+| 默认中继 | 构建时注入的公共中继 | 无 |
+| 开箱即用 | 是 | 核心功能可用；中继能力需自行配置 |
+| 中继设置 | 可自定义覆盖，可恢复内置默认 | 自行填写；留空即未配置 |
+| 分发 | GitHub Releases 签名 APK | GitHub Releases 签名 APK + 源码 |
+
+两个版本可以同机共存。默认中继版 APK 中的公共中继地址是产品功能的一部分，可以通过反编译获得；它不是秘密，公共中继按公开端点做限流与隔离。
+
+## 当前功能
+
+- 币安现货/合约实时行情、多币种监控、WebSocket + HTTP 轮询双通道
+- 7 种告警条件（价格穿越、涨跌幅、距 24h 极值、放量异动、瞬时插针、主动买盘占优、唐奇安通道）
+- 本地响铃/全屏提醒、Telegram / PushPlus 推送、夜间静音、开机自启
+- 行情卡迷你走势线、K 线图、规则回测、本地历史与 CSV 导出
+- 市场洞察：**仅保留价格（含 24h 涨跌幅）、币安持仓量、资金费率（含年化）**
+- 市场情绪：行情页“情绪”位置直接显示恐慌指数数值（0–100，无数据为 `—`）
+- 背离雷达：仅保留 **2 小时**榜单（需中继；参考中继暂未实现 `/scan`，默认中继版由公共中继提供）
+- 新闻信息流（需中继）
+- 历史基准（需中继）
+
+## 已移除的功能
+
+- 新闻交易模块及其全部参数、回测与 AI 复核
+- 成交大单检测
+- 大额挂单监控（挂单墙）
+- 持仓量变化检测（含规则附加条件）
+- 短期风险、波动、插针、尾险指标及说明
+- 模型实验室、急变模拟盘
+- 自动诊断上报、局域网灯带桥接
+
+## 安装
+
+从 GitHub Releases 下载对应 APK：
+
+- `CoinSentinel-<version>-cloud.apk`：安装即用，默认经公共中继访问行情与情绪；可在「设置 → 数据源 → 中继地址」改为自定义中继或恢复默认。
+- `CoinSentinel-<version>-selfhosted.apk`：不内置任何服务器。核心行情与告警可直连币安/Gate；背离雷达、历史基准、新闻等需要自行配置兼容中继。
+
+首次安装需允许安装未知来源应用，并授予通知、全屏通知等权限。国产 ROM 请在系统设置中允许自启动/后台活动。
+
+## 从源码构建
+
+环境：JDK 17、Android SDK（platform 33、build-tools 34.0.0）。
+
+```bash
+# 自建版（不携带任何中继地址）
+./gradlew :app:assembleSelfhostedRelease
+
+# 默认中继版：地址只能通过属性或环境变量注入，不得写入仓库
+CS_CLOUD_RELAY_BASE=https://relay.example.com/<path> \
+  ./gradlew :app:assembleCloudRelease
+```
+
+构建期硬校验：
+
+- `cloud` release 缺少合法 `https://` 的 `CS_CLOUD_RELAY_BASE` 会直接失败；
+- `selfhosted` 任何构建检测到 `CS_CLOUD_RELAY_BASE` / `CS_CLOUD_RELAY_SEED_IP` 会直接失败。
+
+签名通过 `COIN_KEYSTORE`、`COIN_KEYSTORE_PASSWORD`、`COIN_KEY_ALIAS`、`COIN_KEY_PASSWORD` 注入；正式发布请同时设置 `COIN_SIGNING_STRICT=true`。未配置时 release 会降级为 debug 签名，仅用于本地验证。
+
+## 自建中继
+
+`relay/` 提供一个最小参考中继（Node 18+，无第三方依赖）：
+
+```bash
+cd relay
+CS_TOKEN=change-me PORT=9000 node server.js
+```
+
+它支持：
+
+- `/__capabilities`：能力发现
+- `/emotion`：恐慌指数（仅数值）
+- `/fapi/*`、`/api/*`、`/futures/data/*`：只读行情转发（白名单）
+- `/fapi/batch`：批量行情
+- `/ws/fstream`、`/ws/dstream`：行情 WebSocket 透传
+
+参考中继**不包含**背离雷达、历史基准、新闻采集/模型，也不包含任何交易、诊断或私有数据。需要这些扩展能力时，请按 `docs/RELAY_API.md` 实现兼容接口；App 会在接口不可用时给出明确提示。
+
+更多部署说明见 `docs/SELF_HOSTING.md`。
+
+## 隐私
+
+- 不内置任何交易所 API Key，不读取账户、不下单。
+- Telegram / PushPlus 凭证只保存在设备本地（Android Keystore 加密），不经过项目方服务器。
+- 自动诊断上报已删除；App 不会在后台向项目方发送设备信息。
+- 使用默认中继时，中继运营方可见请求 IP、路径与时间等网络元数据；请阅读 `PRIVACY.md`。
+- 自建版未配置中继时，行情/情绪会直接请求公开交易所或 alternative.me。
+
+## 免责声明
+
+本项目为非官方开源工具，与 Binance、Gate.io、alternative.me 等无关联。仅提供行情提醒，不构成投资建议；行情与报警存在网络延迟，不适用于高频交易或止损执行。详见 `DISCLAIMER.md`。
+
+## 许可证
+
+Apache License 2.0，详见 `LICENSE` 与 `NOTICE`。

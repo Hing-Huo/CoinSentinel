@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  主界面背景：参考图那种「深炭 + 轻微光晕」，不是平涂黑色。
+  顶部左上略亮（#191A17），向右下过渡到 #121311；
+  卡片浮在这层渐变上，才有参考图那种"纸感"而不是一片死黑。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:type="radial"
+        android:centerX="0.18"
+        android:centerY="0.06"
+        android:gradientRadius="760dp"
+        android:startColor="#191A17"
+        android:centerColor="#141513"
+        android:endColor="#121311" />
+</shape>

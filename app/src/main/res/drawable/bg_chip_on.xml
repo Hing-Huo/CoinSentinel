@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  选中 chip（参考图口径）：暖沙实底 #E6C49E → #D9B389 的竖向微渐变 + 8dp 小圆角，
+  上面压深棕文字（@color/on_gold）。不描边——参考图选中项是「实底无边框」，
+  和未选中项的「描边空底」形成对比。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:type="linear"
+        android:angle="270"
+        android:startColor="#E6C49E"
+        android:endColor="#D9B389" />
+    <corners android:radius="@dimen/radius_chip" />
+</shape>

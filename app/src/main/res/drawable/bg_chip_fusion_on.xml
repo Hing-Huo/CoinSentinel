@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 行情页 chip 选中（融合方案）：金色实底 + 深色字，不描边 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/fusion_gold" />
+    <corners android:radius="@dimen/fusion_radius_chip" />
+</shape>

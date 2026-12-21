@@ -1,0 +1,12 @@
+services:
+  relay:
+    build: ../relay
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: 9000
+      CS_TOKEN: ${CS_TOKEN:?set CS_TOKEN in .env}
+      RATE_PER_MIN: ${RATE_PER_MIN:-120}
+      UPSTREAM_TIMEOUT_MS: ${UPSTREAM_TIMEOUT_MS:-8000}
+    ports:
+      - "127.0.0.1:9000:9000"

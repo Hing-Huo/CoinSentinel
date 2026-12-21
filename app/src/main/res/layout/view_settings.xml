@@ -1,0 +1,744 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:scrollbars="none"
+    android:overScrollMode="never">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="24dp">
+
+        <!-- ============ 运行状态 ============ -->
+        <TextView
+            style="@style/SettingTitle"
+            android:text="运行状态" />
+
+        <LinearLayout
+            style="@style/SettingRow"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <View
+                    android:id="@+id/vRunDot"
+                    android:layout_width="7dp"
+                    android:layout_height="7dp"
+                    android:background="@drawable/dot_off" />
+
+                <TextView
+                    android:id="@+id/tvRunState"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="8dp"
+                    android:text="未启动"
+                    android:textColor="@color/text"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/btnToggleService"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
+                    android:background="@drawable/bg_btn_gold"
+                    android:text="启动"
+                    android:textColor="#0B0E11"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvRunDetail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="9dp"
+                android:text="监控 0 个币种 · 0 条规则"
+                android:textColor="@color/text_faint"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <!-- ============ 提醒方式 ============ -->
+        <TextView
+            android:id="@+id/titleLocal"
+            style="@style/SettingTitleFold"
+            android:text="手机本地提醒" />
+
+        <LinearLayout style="@style/SettingRow">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/SettingName"
+                    android:text="弹出通知" />
+
+                <TextView
+                    style="@style/SettingHint"
+                    android:text="锁屏界面也会显示" />
+            </LinearLayout>
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/swLocal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/SettingRow">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/SettingName"
+                    android:text="响铃" />
+
+                <TextView
+                    style="@style/SettingHint"
+                    android:text="以闹钟音量播放系统铃声" />
+            </LinearLayout>
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/swSound"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/rowAlarmSound"
+            style="@style/SettingRow"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/SettingName"
+                    android:text="警报铃声" />
+
+                <TextView
+                    style="@style/SettingHint"
+                    android:text="默认系统闹钟铃声，可换成任意铃声并试听" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvAlarmSound"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxWidth="150dp"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:text="系统默认"
+                android:textColor="@color/gold"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/SettingRow">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/SettingName"
+                    android:text="震动" />
+
+                <TextView
+                    style="@style/SettingHint"
+                    android:text="触发时连续震动" />
+            </LinearLayout>
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/swVibrate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/rowAlarmMax"
+            style="@style/SettingRow"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/SettingName"
+                    android:text="响铃上限" />
+
+                <TextView
+                    style="@style/SettingHint"
+                    android:text="到点自动停声但保留通知，默认 3 分钟" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvAlarmMax"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="3 分钟"
+                android:textColor="@color/gold"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/rowStopPause"
+            style="@style/SettingRow"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/SettingName"
+                    android:text="停止后暂停" />
+
+                <TextView
+                    style="@style/SettingHint"
+                    android:text="停止响铃后暂时不再响；选「永不暂停」则下一条立刻响" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvStopPause"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxWidth="150dp"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:text="5 分钟"
+                android:textColor="@color/gold"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/rowFullScreen"
+            style="@style/SettingRow"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/SettingName"
+                    android:text="锁屏浮层" />
+
+                <TextView
+                    style="@style/SettingHint"
+                    android:text="报警时盖在锁屏上；Android 14 起需系统单独授权" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvFullScreen"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxWidth="150dp"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:text="可用"
+                android:textColor="@color/gold"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/btnTestAlarm"
+            style="@style/SettingRow"
+            android:text="试一次报警（响铃 + 锁屏浮层）"
+            android:textColor="@color/gold"
+            android:textSize="14sp"
+            android:gravity="center_vertical" />
+
+        <LinearLayout style="@style/SettingRow">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/SettingName"
+                    android:text="夜间静音" />
+
+                <TextView
+                    style="@style/SettingHint"
+                    android:text="时段内只发通知，不响铃不震动" />
+            </LinearLayout>
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/swNight"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/rowNightWindow"
+            style="@style/SettingRow"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/SettingName"
+                    android:text="静音时段" />
+
+                <TextView
+                    style="@style/SettingHint"
+                    android:text="按本地时间，支持跨零点" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvNightWindow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="23:00–08:00"
+                android:textColor="@color/gold"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- ============ 显示与行情 ============ -->
+        <TextView
+            android:id="@+id/titleDisplay"
+            style="@style/SettingTitleFold"
+            android:text="显示与行情" />
+
+        <LinearLayout style="@style/SettingRow">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/SettingName"
+                    android:text="红涨绿跌" />
+
+                <TextView
+                    style="@style/SettingHint"
+                    android:text="关闭则使用国际习惯（绿涨红跌）" />
+            </LinearLayout>
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/swRedUp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/SettingRow">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/SettingName"
+                    android:text="使用合约行情" />
+
+                <TextView
+                    style="@style/SettingHint"
+                    android:text="价格列表改为合约价，配合下方「合约价格源」使用" />
+            </LinearLayout>
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/swFutures"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <!-- ============ 通知跳转币安（2026-12-16 新增） ============ -->
+        <TextView
+            android:id="@+id/titleNotifyJump"
+            style="@style/SettingTitleFold"
+            android:text="通知跳转币安" />
+
+        <LinearLayout
+            style="@style/SettingRow">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/SettingName"
+                    android:text="点击报警通知直接跳币安" />
+
+                <TextView
+                    style="@style/SettingHint"
+                    android:text="屏幕顶部弹出的通知直接点 → 打开币安对应合约页；关掉后点通知仍打开币哨" />
+            </LinearLayout>
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/swBinanceJump"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/rowJumpTypes"
+            style="@style/SettingRow"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/SettingName"
+                android:text="哪些报警类型点击跳转" />
+
+            <TextView
+                android:id="@+id/tvJumpTypes"
+                style="@style/SettingHint"
+                android:text="全部 10 类" />
+        </LinearLayout>
+
+        <!-- ============ 数据源 ============ -->
+        <TextView
+            android:id="@+id/titleSource"
+            style="@style/SettingTitleFold"
+            android:text="数据源" />
+
+        <LinearLayout
+            android:id="@+id/rowRefresh"
+            style="@style/SettingRow"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/SettingName"
+                    android:text="刷新间隔" />
+
+                <TextView
+                    style="@style/SettingHint"
+                    android:text="合约价格轮询频率，默认 1 秒" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvRefresh"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="1 秒"
+                android:textColor="@color/gold"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/rowSpark"
+            style="@style/SettingRow"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/SettingName"
+                    android:text="走势线周期" />
+
+                <TextView
+                    android:id="@+id/tvSparkHint"
+                    style="@style/SettingHint"
+                    android:text="行情卡迷你走势线的采样间隔，默认 1 分钟" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvSpark"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="1 分钟"
+                android:textColor="@color/gold"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/SettingRow">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/SettingName"
+                    android:text="仅用 HTTP 轮询" />
+
+                <TextView
+                    style="@style/SettingHint"
+                    android:text="推送被封锁时勾上，跳过 WebSocket 直接拉数据" />
+            </LinearLayout>
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/swRestOnly"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <LinearLayout
+            style="@style/SettingRow"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/SettingName"
+                android:text="中继地址" />
+
+            <TextView
+                android:id="@+id/tvRelaySource"
+                style="@style/SettingHint"
+                android:text="当前来源：读取中…" />
+
+            <EditText
+                android:id="@+id/etFuturesApi"
+                style="@style/SettingInput"
+                android:layout_marginTop="8dp"
+                android:hint="https://你的中继域名（可带路径前缀）"
+                android:inputType="textUri" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnRelayTest"
+                    style="@style/Widget.AppCompat.Button.Borderless"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="测试连接" />
+
+                <Button
+                    android:id="@+id/btnRelayReset"
+                    style="@style/Widget.AppCompat.Button.Borderless"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="恢复默认" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/SettingHint"
+                android:text="留空时：默认中继版使用内置中继；自建版视为未配置，核心行情与告警仍可直连使用。"
+                android:layout_marginTop="4dp" />
+        </LinearLayout>
+
+        <!-- ============ 监控守护 ============ -->
+        <TextView
+            android:id="@+id/titleGuard"
+            style="@style/SettingTitleFold"
+            android:text="监控守护" />
+
+        <LinearLayout
+            style="@style/SettingRow"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/SettingName"
+                android:text="断连告警（分钟）" />
+
+            <TextView
+                style="@style/SettingHint"
+                android:text="行情断开超过这个分钟数就推送提醒，0 = 关闭" />
+
+            <EditText
+                android:id="@+id/etDisconnectMin"
+                style="@style/SettingInput"
+                android:layout_marginTop="8dp"
+                android:hint="5"
+                android:inputType="number" />
+        </LinearLayout>
+
+        <LinearLayout
+            style="@style/SettingRow"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/SettingName"
+                android:text="存活心跳（小时）" />
+
+            <TextView
+                style="@style/SettingHint"
+                android:text="每隔几小时静默推送一次运行状态（不响铃），确认服务还活着，0 = 关闭" />
+
+            <EditText
+                android:id="@+id/etHeartbeatHours"
+                style="@style/SettingInput"
+                android:layout_marginTop="8dp"
+                android:hint="0"
+                android:inputType="number" />
+        </LinearLayout>
+
+        <!--
+          本地历史数据：把 App 运行中已经拿到的价格/持仓量/多空/taker/费率落库。
+          导出成 CSV 后可直接并入 PC 端 data/bars.db，供多指标长历史图使用。
+        -->
+        <TextView
+            android:id="@+id/titleHistory"
+            style="@style/SettingTitleFold"
+            android:text="历史数据" />
+
+        <TextView
+            android:id="@+id/tvHistoryStats"
+            style="@style/SettingRow"
+            android:text="本地已保存：统计中…"
+            android:textColor="@color/text"
+            android:textSize="13sp"
+            android:gravity="center_vertical" />
+
+        <TextView
+            android:id="@+id/btnExportHistory"
+            style="@style/SettingRow"
+            android:text="导出历史数据（CSV）"
+            android:textColor="@color/gold"
+            android:textSize="14sp"
+            android:gravity="center_vertical" />
+
+        <TextView
+            style="@style/SettingHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="8dp"
+            android:text="价格 / 持仓量 / 多空比 / taker / 资金费率；导出后可直接并入 PC 端 bars.db" />
+
+        <!--
+          原「规则备份」独立成一个折叠区，只有两行，却是九个分区里点开率最低的一个。
+          导入导出本来就是出问题/换机时才用的操作，并进「高级与排障」更符合它的用途。
+        -->
+        <TextView
+            android:id="@+id/titleSystem"
+            style="@style/SettingTitleFold"
+            android:text="高级与排障" />
+
+        <TextView
+            android:id="@+id/btnExportRules"
+            style="@style/SettingRow"
+            android:text="导出规则到文件"
+            android:textColor="@color/gold"
+            android:textSize="14sp"
+            android:gravity="center_vertical" />
+
+        <TextView
+            android:id="@+id/btnImportRules"
+            style="@style/SettingRow"
+            android:text="从规则文件导入"
+            android:textColor="@color/text"
+            android:textSize="14sp"
+            android:gravity="center_vertical" />
+
+
+        <LinearLayout style="@style/SettingRow">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/SettingName"
+                    android:text="开机自启" />
+
+                <TextView
+                    style="@style/SettingHint"
+                    android:text="重启手机后自动恢复监控" />
+            </LinearLayout>
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/swAutoStart"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/btnBattery"
+            style="@style/SettingRow"
+            android:text="关闭电池优化（保活关键）"
+            android:textColor="@color/gold"
+            android:textSize="14sp"
+            android:gravity="center_vertical" />
+
+        <TextView
+            android:id="@+id/btnNotifPerm"
+            style="@style/SettingRow"
+            android:text="检查通知权限"
+            android:textColor="@color/text"
+            android:textSize="14sp"
+            android:gravity="center_vertical" />
+
+        <TextView
+            android:id="@+id/btnDiag"
+            style="@style/SettingRow"
+            android:text="网络诊断 · 连不上时点这里"
+            android:textColor="@color/gold"
+            android:textSize="14sp"
+            android:gravity="center_vertical" />
+
+        <TextView
+            android:id="@+id/tvVersion"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:gravity="center"
+            android:text="币哨 · 数据来源 Binance"
+            android:textColor="@color/text_faint"
+            android:textSize="11sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:text="本工具仅做行情提醒，不构成投资建议"
+            android:textColor="@color/text_faint"
+            android:textSize="11sp" />
+
+    </LinearLayout>
+</ScrollView>

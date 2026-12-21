@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!--
+      主界面：按用户指定参考图（深黑 #121212 + 香槟金 #E8C48D）。
+      深底必须配浅色状态栏图标（windowLightStatusBar=false）。
+      弹层仍是同一套深色：DialogTheme / AlarmTheme 不动。
+    -->
+    <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@drawable/bg_page_champagne</item>
+        <item name="android:statusBarColor">@color/paper_bg</item>
+        <item name="android:navigationBarColor">@color/nav_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="colorPrimary">@color/brick</item>
+        <item name="colorPrimaryDark">@color/bg</item>
+        <item name="colorAccent">@color/brick</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/text_dim</item>
+        <item name="android:textColorHint">@color/text_faint</item>
+    </style>
+
+    <style name="DialogTheme" parent="Theme.AppCompat.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/bg_dialog</item>
+        <item name="colorAccent">@color/gold</item>
+        <item name="android:textColorPrimary">@color/text</item>
+    </style>
+
+    <!-- 闹钟式全屏警报：深色、无标题栏、锁屏可见 -->
+    <style name="AlarmTheme" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="colorPrimary">@color/gold</item>
+        <item name="colorAccent">@color/gold</item>
+        <item name="android:textColorPrimary">@color/text</item>
+    </style>
+
+    <!--
+      设置项容器：间距收敛到 space_*（原 7/15/14 非栅格值）。
+      卡片自身圆角/描边仍由 bg_card 提供，本轮不改 drawable 资源。
+    -->
+    <style name="SettingRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginBottom">@dimen/space_s</item>
+        <item name="android:paddingStart">@dimen/space_l</item>
+        <item name="android:paddingEnd">@dimen/space_l</item>
+        <item name="android:paddingTop">@dimen/space_m</item>
+        <item name="android:paddingBottom">@dimen/space_m</item>
+        <item name="android:background">@drawable/bg_card</item>
+    </style>
+
+    <!--
+      分组标题。字号用 font_s(11sp)：方案文档写的 font_label 在 design_tokens.xml 里
+      不存在（令牌文件本轮禁止修改），font_s 与原值 11sp 完全等值，不改变观感。
+    -->
+    <style name="SettingTitle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingStart">@dimen/space_s</item>
+        <item name="android:paddingEnd">@dimen/space_s</item>
+        <item name="android:paddingTop">@dimen/space_l</item>
+        <item name="android:paddingBottom">@dimen/space_s</item>
+        <item name="android:textColor">@color/text_faint</item>
+        <item name="android:textSize">@dimen/font_s</item>
+        <item name="android:letterSpacing">0.08</item>
+    </style>
+
+    <!--
+      可折叠的分区标题。
+
+      设置页原本是 40 多行平铺，要滚四五屏才找得到「多大算大单」——用户反馈"界面臃肿"。
+      改成标题可点：点一下收起或展开这一组，只把常用的留在展开态，其余默认收起。
+      标题本身就是按钮，右侧箭头表示当前状态，不额外占一行。
+    -->
+    <style name="SettingTitleFold">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingStart">7dp</item>
+        <item name="android:paddingEnd">7dp</item>
+        <item name="android:paddingTop">16dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:textColor">@color/text_dim</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:letterSpacing">0.08</item>
+        <item name="android:drawableEnd">@drawable/ic_chevron_right</item>
+        <item name="android:drawablePadding">6dp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+
+    <style name="SettingName">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="SettingHint">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/space_xs</item>
+        <item name="android:textColor">@color/text_faint</item>
+        <item name="android:textSize">@dimen/font_s</item>
+    </style>
+
+    <style name="SettingInput">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:background">@drawable/bg_input</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="android:textColorHint">@color/text_faint</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:gravity">center_vertical</item>
+    </style>
+
+    <!-- 测试按钮：触控高度/宽度对齐 touch_min(48dp)，上下内边距收敛到 space_s -->
+    <style name="SettingTestBtn">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">@dimen/touch_min</item>
+        <item name="android:minWidth">@dimen/touch_min</item>
+        <item name="android:gravity">center</item>
+        <item name="android:layout_marginTop">@dimen/space_m</item>
+        <item name="android:paddingStart">@dimen/space_m</item>
+        <item name="android:paddingEnd">@dimen/space_m</item>
+        <item name="android:paddingTop">@dimen/space_s</item>
+        <item name="android:paddingBottom">@dimen/space_s</item>
+        <item name="android:background">@drawable/bg_chip</item>
+        <item name="android:textColor">@color/gold</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+
+    <!-- 推送渠道切换芯片。三个渠道合并成一个分区后，用它选当前配置哪个渠道。 -->
+    <style name="PushTab">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginEnd">6dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingTop">7dp</item>
+        <item name="android:paddingBottom">7dp</item>
+        <item name="android:background">@drawable/bg_push_tab</item>
+        <item name="android:textColor">@color/push_tab_text</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+</resources>
