@@ -71,7 +71,7 @@ object Diagnostics {
             val tlsMs = tlsVision.removePrefix("OK ").trim()
             val priceMs = restTicker.removePrefix("HTTP 200 ").trim()
             return buildString {
-                append("行情哨兵 诊断 · ").append(Fmt.timeFull(System.currentTimeMillis())).append("\n\n")
+                append("币哨 诊断 · ").append(Fmt.timeFull(System.currentTimeMillis())).append("\n\n")
                 append("✅ 一切正常：实时推送可用，价格即币安现货价。\n\n")
                 append("TLS ").append(tlsMs)
                 append(" · 取价 ").append(priceMs)
@@ -82,7 +82,7 @@ object Diagnostics {
         }
 
         val sb = StringBuilder()
-        sb.append("行情哨兵 网络诊断  ").append(Fmt.timeFull(System.currentTimeMillis())).append("\n\n")
+        sb.append("币哨 网络诊断  ").append(Fmt.timeFull(System.currentTimeMillis())).append("\n\n")
 
         sb.append("══ 结论 ══\n")
         when {

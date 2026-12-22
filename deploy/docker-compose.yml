@@ -8,5 +8,21 @@ services:
       CS_TOKEN: ${CS_TOKEN:?set CS_TOKEN in .env}
       RATE_PER_MIN: ${RATE_PER_MIN:-120}
       UPSTREAM_TIMEOUT_MS: ${UPSTREAM_TIMEOUT_MS:-8000}
+      # 公告管理：ADMIN_TOKEN 留空则管理接口返回 503
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      ADMIN_ALLOW_IPS: ${ADMIN_ALLOW_IPS:-}
+      # 仅在反向代理之后设为 1（deploy/.env.example 默认 1）
+      TRUST_PROXY: ${TRUST_PROXY:-0}
+      ADMIN_RATE_PER_MIN: ${ADMIN_RATE_PER_MIN:-30}
+      ANNOUNCEMENTS_RATE_PER_MIN: ${ANNOUNCEMENTS_RATE_PER_MIN:-120}
+      ANNOUNCEMENTS_FILE: ${ANNOUNCEMENTS_FILE:-/app/data/announcements.json}
+      AUDIT_LOG: ${AUDIT_LOG:-/app/data/audit.log}
+      MAX_WS_CONNECTIONS: ${MAX_WS_CONNECTIONS:-200}
+      MAX_WS_PER_IP: ${MAX_WS_PER_IP:-8}
+    volumes:
+      - relay-data:/app/data
     ports:
       - "127.0.0.1:9000:9000"
+
+volumes:
+  relay-data:

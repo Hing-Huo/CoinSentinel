@@ -14,11 +14,11 @@ CS_TOKEN="$(openssl rand -hex 16)" PORT=9000 HOST=127.0.0.1 node server.js
 ```bash
 cd deploy
 cp .env.example .env
-# 修改 .env 中的 CS_TOKEN
+# 修改 .env 中的 CS_TOKEN、ADMIN_TOKEN（使用 openssl rand -hex 32 生成不同的随机值）
 docker compose up -d --build
 ```
 
-Caddy 示例见 `deploy/Caddyfile.example`。
+Caddy 示例见 `deploy/Caddyfile.example`。Docker 部署会把 `relay-data` 卷挂载到 `/app/data`，用于持久化公告与审计日志。
 
 ## 在 App 中配置
 
@@ -36,13 +36,74 @@ https://你的域名/<CS_TOKEN>
 
 - 行情 REST / WS 转发
 - `/emotion` 恐慌指数
+- `/announcements` 服务器公告（公开只读）
+- `/admin/announcements` 公告管理（需 `ADMIN_TOKEN`）
 - `/__capabilities`
 
 不包含：背离雷达 `/scan?period=2h`、历史基准 `/history/baseline`。这些页面在参考中继下会显示不可用；如需完整能力，请按 `RELAY_API.md` 扩展你的中继。
 
+## 发布服务器公告
+
+1. 生成一个与 `CS_TOKEN` 不同的管理 token（至少 32 字节随机值）：
+
+```bash
+openssl rand -hex 32
+```
+
+2. 启动中继时设置环境变量（放在 HTTPS 反向代理后时）：
+
+```bash
+CS_TOKEN="$(openssl rand -hex 16)" \
+ADMIN_TOKEN="替换为上一步生成的随机值" \
+TRUST_PROXY=1 \
+ADMIN_ALLOW_IPS="203.0.113.10" \
+ANNOUNCEMENTS_FILE="./data/announcements.json" \
+AUDIT_LOG="./data/audit.log" \
+HOST=127.0.0.1 PORT=9000 node server.js
+```
+
+变量说明：
+
+- `ADMIN_TOKEN`：管理接口 token；留空则 `/admin/*` 全部返回 `503`。
+- `ADMIN_ALLOW_IPS`：可选，逗号分隔的管理接口 IP 白名单，非白名单返回 `403`。
+- `TRUST_PROXY=1`：**仅**在 Caddy/Nginx 等反向代理之后开启，此时才信任反代写入的 `X-Real-IP`；直连中继时不要开启，否则可被伪造请求头绕过限流/白名单。
+- `ANNOUNCEMENTS_FILE`：公告持久化文件，默认 `relay/data/announcements.json`；原子写入，目录 `0700`、文件 `0600`。
+- `AUDIT_LOG`：审计日志文件；未设置时写 stderr；不记录 token。
+- `ADMIN_RATE_PER_MIN`（默认 30）、`ANNOUNCEMENTS_RATE_PER_MIN`（默认 120）：每 IP 每分钟限流。
+
+3. 用 curl 发布/查看/删除公告（示例中的 `$BASE` 为 `https://你的域名/<CS_TOKEN>`，`$ADMIN_TOKEN` 为你的管理 token，勿写入脚本历史或仓库）：
+
+```bash
+# 发布公告（省略 id 由服务端生成；同 id 再次 POST 视为更新）
+curl -sS -X POST "$BASE/admin/announcements" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"维护通知","body":"今晚 23:00 进行中继维护，约 10 分钟。","severity":"info","expiresAt":0}'
+
+# 带过期时间的警告（expiresAt 为毫秒时间戳，必须是未来时间；0 表示永不过期）
+curl -sS -X POST "$BASE/admin/announcements" \
+  -H "X-Admin-Token: $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d "{\"id\":\"2026-12-23-001\",\"title\":\"风险提示\",\"body\":\"行情波动较大\",\"severity\":\"warning\",\"expiresAt\":$(( $(date +%s) * 1000 + 3600000 ))}"
+
+# 管理列表（包含已过期项）
+curl -sS "$BASE/admin/announcements" -H "Authorization: Bearer $ADMIN_TOKEN"
+
+# 删除公告
+curl -sS -X DELETE "$BASE/admin/announcements/2026-12-23-001" \
+  -H "Authorization: Bearer $ADMIN_TOKEN"
+
+# 公开读取（App 使用，无鉴权，只返回当前生效公告）
+curl -sS "$BASE/announcements"
+```
+
+说明：管理接口也可通过根路径 `/admin/announcements` 访问；请求体上限 16KB，必须为 `application/json` 对象；超限返回 `413`。管理接口也支持 `ADMIN_ALLOW_IPS` 白名单，建议只通过运维 IP 或 SSH 隧道访问，并把 `X-Admin-Token` 留在服务端脚本中，不要写入 APK/前端/仓库。
+
 ## 安全建议
 
-- 只监听 `127.0.0.1`，由反向代理终止 TLS；
-- 使用随机长 token；不要把 `.env` 提交到 Git；
-- 设置合理的 `RATE_PER_MIN`，监控异常流量；
+- 只监听 `127.0.0.1`，由反向代理终止 TLS；Caddy 中设置 `header_up X-Real-IP {remote_host}`，relay 侧设置 `TRUST_PROXY=1`。
+- 使用随机长 token；`ADMIN_TOKEN` 与 `CS_TOKEN` 必须不同；不要把 `.env` 提交到 Git。
+- 设置合理的 `RATE_PER_MIN`、`ANNOUNCEMENTS_RATE_PER_MIN`、`ADMIN_RATE_PER_MIN`，监控异常流量与审计日志中的 4xx/429。
+- 定期备份 `announcements.json`（Docker 部署在 `relay-data` 卷中）；升级/重启后验证 `GET /announcements`。
 - 不要在同一域名/进程上混布私有服务。
+- 修改中继后可在 `relay/` 下运行 `npm test` 验证公告与安全行为。

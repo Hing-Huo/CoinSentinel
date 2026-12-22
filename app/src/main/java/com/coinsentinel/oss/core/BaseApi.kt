@@ -11,6 +11,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okio.Buffer
 import org.json.JSONObject
 
 /**
@@ -43,6 +44,7 @@ object BaseApi {
         path: String,
         params: List<Pair<String, String>> = emptyList(),
         client: OkHttpClient = Http.base,
+        maxBodyBytes: Long = 0L,
         cb: (String?, String?) -> Unit
     ) {
         val base = baseUrl()
@@ -78,7 +80,7 @@ object BaseApi {
             override fun onResponse(call: Call, response: Response) {
                 val out = try {
                     response.use { r ->
-                        val body = r.body?.string() ?: ""
+                        val body = readBody(r, maxBodyBytes)
                         if (r.isSuccessful) body to null else null to httpError(r.code, body)
                     }
                 } catch (e: Exception) {
@@ -88,6 +90,22 @@ object BaseApi {
                 cb(out.first, out.second)
             }
         })
+    }
+
+    /** 有上限地读取响应体，防止异常/恶意中继返回超大响应拖垮客户端。 */
+    private fun readBody(r: Response, maxBodyBytes: Long): String {
+        val body = r.body ?: return ""
+        if (maxBodyBytes <= 0L) return body.string()
+        val source = body.source()
+        val out = Buffer()
+        val chunk = Buffer()
+        while (true) {
+            val n = source.read(chunk, 8192L)
+            if (n == -1L) break
+            if (out.size + n > maxBodyBytes) throw java.io.IOException("response too large")
+            out.write(chunk, n)
+        }
+        return out.readUtf8()
     }
 
     /** JSON POST（翻译等批量接口）：与 [get] 同一错误口径 */

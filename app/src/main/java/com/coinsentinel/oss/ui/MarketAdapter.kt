@@ -37,7 +37,7 @@ import kotlin.math.roundToInt
  * - 数字统一开 tabular figures（'tnum' 1），价格刷新时列宽不跳动；
  * - setText / setTextColor 前先比对，值没变就不碰 View。
  *
- * 印刷风色板：纸底/纸卡/细边/砖红唯一强调；涨=砖红、跌=墨绿（保持行情哨兵口径）。
+ * 印刷风色板：纸底/纸卡/细边/砖红唯一强调；涨=砖红、跌=墨绿（保持币哨口径）。
  * 卡片背景取 `@drawable/bg_paper_card`（1dp 细边 + 11dp 圆角），不再由代码生成；
  * 焦点卡（最该盯的那个币种）换成 `@drawable/bg_paper_card_focus`（暖金描边 + 亮一档）。
  */

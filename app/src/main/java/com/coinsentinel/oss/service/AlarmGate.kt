@@ -102,7 +102,7 @@ object AlarmGate {
      */
     fun helpText(): String = buildString {
         append("浮层没有弹出来，通常是下面几项之一：\n\n")
-        append("· Android 14 及以上：设置 → 通知 → 全屏通知 → 允许行情哨兵\n")
+        append("· Android 14 及以上：设置 → 通知 → 全屏通知 → 允许币哨\n")
         append("· 小米 / 红米：应用权限 → 后台弹出界面 → 允许\n")
         append("· OPPO / realme / 一加：应用权限 → 后台弹出界面、锁屏显示 → 允许\n")
         append("· 华为 / 荣耀：应用启动管理 → 手动管理 → 允许后台弹出\n")

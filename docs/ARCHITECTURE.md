@@ -8,7 +8,7 @@
 - `net/`：行情/WS、K 线、资金费率、洞察、情绪、背离雷达、诊断
 - `engine/`：规则引擎、挂单追踪已移除；保留规则策略、回测、告警上下文
 - `service/`：前台监控服务、通知、响铃、开机自启
-- `feature/` 与 `ui/`：行情、告警、设置、历史、情绪 chip、背离雷达（全新矢量图标）、洞察等界面
+- `feature/` 与 `ui/`：行情、告警、设置、历史、情绪 chip、背离雷达（全新矢量图标）、洞察、公告弹窗等界面
 
 ### 中继配置
 
@@ -22,8 +22,8 @@
 
 ### 两个构建版本
 
-- `cloud`：`applicationId com.coinsentinel.oss`，应用名“行情哨兵”，构建时注入默认服务地址（界面隐藏，可被用户自定义中继覆盖）。
-- `selfhosted`：`applicationId com.coinsentinel.oss.selfhosted`，应用名“行情哨兵”，默认中继恒为空。
+- `cloud`：`applicationId com.coinsentinel.oss`，应用名“币哨”，构建时注入默认服务地址（界面隐藏，可被用户自定义中继覆盖）。
+- `selfhosted`：`applicationId com.coinsentinel.oss.selfhosted`，应用名“币哨”，默认中继恒为空。
 
 构建期校验位于 `app/build.gradle`：`cloud` release 缺合法 HTTPS 地址直接失败；`selfhosted` 检测到任何云地址直接失败。
 
@@ -40,4 +40,4 @@
 - `/ws/fstream`、`/ws/dstream` 行情 WS 透传；
 - 按 IP 限流、路径 token、超时控制；不提供深度、交易、诊断。
 
-扩展接口契约见 `RELAY_API.md`。
+公告接口（公开只读 + 管理员发布）见 `ANNOUNCEMENTS.md`；扩展接口契约见 `RELAY_API.md`。

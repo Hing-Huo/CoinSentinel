@@ -105,7 +105,7 @@
         android:paddingEnd="16dp"
         android:paddingTop="8dp"
         android:paddingBottom="8dp"
-        android:text="进入行情哨兵查看详情"
+        android:text="进入币哨查看详情"
         android:textColor="@color/text_faint"
         android:textSize="12sp" />
 

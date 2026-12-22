@@ -268,9 +268,9 @@ class SettingsController(private val act: MainActivity) {
 
         row.setOnClickListener {
             when {
-                AlarmGate.canFullScreen(this) -> toast("系统已允许行情哨兵弹出全屏提醒")
-                AlarmGate.openSettings(this) -> toast("在「全屏通知」里允许行情哨兵")
-                else -> toast("请到 系统设置 → 通知 → 全屏通知 里允许行情哨兵")
+                AlarmGate.canFullScreen(this) -> toast("系统已允许币哨弹出全屏提醒")
+                AlarmGate.openSettings(this) -> toast("在「全屏通知」里允许币哨")
+                else -> toast("请到 系统设置 → 通知 → 全屏通知 里允许币哨")
             }
             renderFullScreenState()
         }
@@ -283,7 +283,7 @@ class SettingsController(private val act: MainActivity) {
                 return@setOnClickListener
             }
             if (notificationsTurnedOff()) {
-                toast("系统已关闭行情哨兵通知，先打开")
+                toast("系统已关闭币哨通知，先打开")
                 openAppNotificationSettings()
                 return@setOnClickListener
             }
@@ -752,7 +752,7 @@ class SettingsController(private val act: MainActivity) {
             when {
                 !hasNotifPermission() -> requestNotifPermission()
                 notificationsTurnedOff() -> {
-                    toast("系统已关闭行情哨兵通知，报警收不到")
+                    toast("系统已关闭币哨通知，报警收不到")
                     openAppNotificationSettings()
                 }
                 else -> toast("通知权限已开启")
@@ -764,7 +764,7 @@ class SettingsController(private val act: MainActivity) {
             @Suppress("DEPRECATION")
             val info = packageManager.getPackageInfo(packageName, 0)
             pageSettings.findViewById<TextView>(R.id.tvVersion).text =
-                "行情哨兵 v${info.versionName} · 数据来源 Binance"
+                "币哨 v${info.versionName} · 数据来源 Binance"
         } catch (e: Exception) {
             // keep default text
         }

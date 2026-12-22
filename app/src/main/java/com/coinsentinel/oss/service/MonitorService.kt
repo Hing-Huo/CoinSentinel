@@ -273,7 +273,7 @@ class MonitorService : Service() {
             // 也不能走告警轮转槽位，否则一条「断连」把真实价格告警顶掉
             Notifier.fireStatus(
                 this, Notifier.ID_DISCONNECT,
-                "行情哨兵行情已断开", body, Store.config
+                "币哨行情已断开", body, Store.config
             )
             Log.w(TAG, "disconnect alert fired after ${min}min")
         } catch (e: Exception) {
@@ -438,7 +438,7 @@ class MonitorService : Service() {
         lastSvcRingStop = ringStop
         Notifier.updateServiceNotification(
             this,
-            "行情哨兵监控运行中",
+            "币哨监控运行中",
             text,
             ringStop = ringStop
         )
@@ -450,7 +450,7 @@ class MonitorService : Service() {
             "监控 ${Store.symbols.size} 个币种 · ${Store.rules.count { it.enabled }} 条规则启用\n" +
             "今日已告警 ${AlertHistory.todayCount()} 次"
         try {
-            Notifier.fireQuiet(this, "行情哨兵心跳 · 运行正常", body, Store.config)
+            Notifier.fireQuiet(this, "币哨心跳 · 运行正常", body, Store.config)
         } catch (e: Exception) {
             Log.w(TAG, "heartbeat failed", e)
         }
@@ -676,7 +676,7 @@ class MonitorService : Service() {
             } else {
                 "连接中 · ${Store.symbols.size} 个币种"
             }
-            val n = Notifier.serviceNotification(this, "行情哨兵监控运行中", text)
+            val n = Notifier.serviceNotification(this, "币哨监控运行中", text)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 startForeground(
                     Notifier.ID_SERVICE, n,
@@ -913,7 +913,7 @@ class MonitorService : Service() {
             // 「停止响铃」是全屏页被折叠、告警被划走之后唯一的兜底停止入口，
             // 恰恰在响铃期间最容易发生状态变化。
             Notifier.updateServiceNotification(
-                this, "行情哨兵监控运行中", text,
+                this, "币哨监控运行中", text,
                 ringStop = TickerBus.alarmPlaying
             )
         }

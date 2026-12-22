@@ -5,7 +5,7 @@
   - 页面底：@drawable/bg_page_champagne —— 左上暖光 #191A17 渐变到右下 #121311。
     必须用 drawable 而不是 @color/paper_bg：纯色会把 windowBackground 的渐变整块盖住，
     参考图那种「左上有一点暖光」的效果就没了；
-  - 标题「行情哨兵」20sp / 700 / paper_ink，右侧 SENTINEL 11sp 字距 0.18；
+  - 标题「币哨」20sp / 700 / paper_ink，右侧 SENTINEL 11sp 字距 0.18；
   - 右上运行态 11sp / paper_ink2 + 右侧状态点（dot_on/dot_off）；
   - 底部 tab 区 nav_bg，上沿 1dp paper_rule 细线。
 

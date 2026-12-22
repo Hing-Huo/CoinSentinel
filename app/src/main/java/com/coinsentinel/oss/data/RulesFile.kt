@@ -18,7 +18,7 @@ object RulesFile {
         val arr = JSONArray()
         rules.forEach { arr.put(it.toJson()) }
         val root = org.json.JSONObject()
-            .put("app", "行情哨兵")
+            .put("app", "币哨")
             .put("version", VERSION)
             .put("count", rules.size)
             .put("rules", arr)
@@ -63,7 +63,7 @@ object RulesFile {
      * 为什么不能直接 `read(char[])` 一次了事：`Reader.read` 不保证读满，
      * `content://` 输入流（网盘、下载目录、第三方文件管理器）经常只给一部分。
      * 一次读的结果是「文件越大越容易被截断」，而截断后 JSON 解析失败，
-     * 界面会报「这不是行情哨兵的规则备份」——错误信息完全指错方向。
+     * 界面会报「这不是币哨的规则备份」——错误信息完全指错方向。
      */
     fun readAllLimited(r: java.io.Reader, limit: Int = 2 * 1024 * 1024): String? {
         val sb = StringBuilder()

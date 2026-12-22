@@ -33,7 +33,7 @@ class AlertDigestTest {
                 item("SOLUSDT 急涨")
             )
         )!!
-        assertEquals("行情哨兵 · 4 条告警", merged.first)
+        assertEquals("币哨 · 4 条告警", merged.first)
         val body = merged.second
         assertTrue(body, body.contains("· BTCUSDT 突破（×2）"))
         assertTrue(body, body.contains("· ETHUSDT 跌破"))
@@ -47,7 +47,7 @@ class AlertDigestTest {
         val items = (1..12).map { item("SYM${it}USDT 触发") }
         val merged = AlertDigest.merge(items)!!
         val body = merged.second
-        assertEquals("行情哨兵 · 12 条告警", merged.first)
+        assertEquals("币哨 · 12 条告警", merged.first)
         assertTrue(body, body.contains("…另有 4 条"))
         // 只列前 8 条
         assertTrue(body, body.contains("· SYM8USDT 触发"))

@@ -17,6 +17,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Relay tests (announcements/security)
+        run: cd relay && npm test
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests (selfhosted)
         run: ./gradlew :app:testSelfhostedDebugUnitTest --no-daemon

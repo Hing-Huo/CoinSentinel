@@ -63,6 +63,7 @@ import com.coinsentinel.oss.service.MuteMenu
 import com.coinsentinel.oss.service.NightPolicy
 import com.coinsentinel.oss.service.Notifier
 import com.coinsentinel.oss.service.TickerBus
+import com.coinsentinel.oss.ui.AnnouncementCenter
 import com.coinsentinel.oss.ui.HistoryAdapter
 import com.coinsentinel.oss.ui.HistoryPage
 import com.coinsentinel.oss.ui.RuleDialog
@@ -259,6 +260,11 @@ class MainActivity : AppCompatActivity() {
         ui.post { updateStatus(ok, msg) }
     }
 
+    /** 公告检查延迟任务：onStart 后约 1 秒触发，节流/去重由 AnnouncementCenter 负责 */
+    private val announcementCheck = Runnable {
+        if (!isFinishing && !isDestroyed) AnnouncementCenter.onAppForeground(this)
+    }
+
     /**
      * 有新告警时刷新界面。
      *
@@ -431,6 +437,9 @@ class MainActivity : AppCompatActivity() {
         updateStatus(TickerBus.connected, TickerBus.stateMsg)
         runCatching { marketAdapter.notifyDataSetChanged() }
         refreshRules()
+        // 延迟约 1 秒检查公告，避开启动高峰；onStart 多次触发由 Center 节流
+        ui.removeCallbacks(announcementCheck)
+        ui.postDelayed(announcementCheck, 1000L)
     }
 
     /**
@@ -457,6 +466,7 @@ class MainActivity : AppCompatActivity() {
         // 暂停倒计时只为「当前正在看的告警页」服务，退到后台就该停：
         // 留着会让 Handler 每 30 秒唤醒一次界面线程（onStart 会重新刷新）
         ui.removeCallbacks(muteTick)
+        ui.removeCallbacks(announcementCheck)
     }
 
     override fun onPause() {
@@ -1173,7 +1183,7 @@ class MainActivity : AppCompatActivity() {
                 val parsed = RulesFile.parse(text)
                 ui.post {
                     if (parsed == null) {
-                        toast("这个文件不是行情哨兵的规则备份")
+                        toast("这个文件不是币哨的规则备份")
                         return@post
                     }
                     if (parsed.isEmpty()) {
@@ -1286,7 +1296,7 @@ class MainActivity : AppCompatActivity() {
      *
      * 两种都会让报警变成只写历史、不出声不弹窗：
      *   1. 系统没给 POST_NOTIFICATIONS（Android 13 起）——还能弹授权框；
-     *   2. 权限给了，但用户在系统里把行情哨兵的通知整个关了——只能跳设置页。
+     *   2. 权限给了，但用户在系统里把币哨的通知整个关了——只能跳设置页。
      * 以前这两种情况都只在日志里降级，界面上毫无提示，用户会以为软件坏了。
      */
     private fun updatePermBanner() {
@@ -1299,7 +1309,7 @@ class MainActivity : AppCompatActivity() {
                 tvPermBanner.visibility = View.VISIBLE
             }
             turnedOff -> {
-                tvPermBanner.text = "⚠ 系统里已关闭行情哨兵的通知 · 报警不会响，点这里去打开"
+                tvPermBanner.text = "⚠ 系统里已关闭币哨的通知 · 报警不会响，点这里去打开"
                 tvPermBanner.visibility = View.VISIBLE
             }
             else -> tvPermBanner.visibility = View.GONE
@@ -1316,7 +1326,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * 权限给了但用户在系统里把行情哨兵的通知整个关掉，也等于收不到报警。
+     * 权限给了但用户在系统里把币哨的通知整个关掉，也等于收不到报警。
      * 这种情况和「没给权限」的处理方式不同：权限请求弹不出来，只能跳系统设置。
      */
     internal fun notificationsTurnedOff(): Boolean = try {

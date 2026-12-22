@@ -407,7 +407,7 @@
 
                 <TextView
                     style="@style/SettingHint"
-                    android:text="屏幕顶部弹出的通知直接点 → 打开币安对应合约页；关掉后点通知仍打开行情哨兵" />
+                    android:text="屏幕顶部弹出的通知直接点 → 打开币安对应合约页；关掉后点通知仍打开币哨" />
             </LinearLayout>
 
             <androidx.appcompat.widget.SwitchCompat
@@ -727,7 +727,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="22dp"
             android:gravity="center"
-            android:text="行情哨兵 · 数据来源 Binance"
+            android:text="币哨 · 数据来源 Binance"
             android:textColor="@color/text_faint"
             android:textSize="11sp" />
 
