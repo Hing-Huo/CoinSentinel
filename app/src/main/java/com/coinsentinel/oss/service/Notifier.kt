@@ -239,7 +239,7 @@ object Notifier {
     /**
      * 2026-12-16 用户要求：看到屏幕顶部弹出的报警通知，直接点它 → 打开币安。
      *
-     * 旧版本用 ACTION_VIEW 的币安官网 URL（靠 App Links 交给币安 App）实测进了浏览器/币哨；
+     * 旧版本用 ACTION_VIEW 的币安官网 URL（靠 App Links 交给币安 App）实测进了浏览器/行情哨兵；
      * v2.11.3 起优先按包名拉起币安 App 首页，没装币安才退回浏览器 URL。
      * 全屏 Intent 不走这里：闹钟级仍由 AlarmActivity 显示，只有「点通知本体」进币安。
      */
@@ -579,7 +579,7 @@ object Notifier {
         showRaw(
             ctx,
             "测试警报 · 全屏提醒",
-            "看到这一页盖在锁屏上，说明系统允许币哨浮在最上层。\n点下方「停止响铃」即可结束。",
+            "看到这一页盖在锁屏上，说明系统允许行情哨兵浮在最上层。\n点下方「停止响铃」即可结束。",
             alarm = true,
             // 固定 ID：否则会落进 1500-1503 的轮转槽，把正在显示的真实告警顶掉
             id = ID_TEST_ALARM,
@@ -692,7 +692,7 @@ object Notifier {
             else -> 9201
         }
         // 全屏页（闹钟级在锁屏/亮屏被系统放行时出现）的主按钮也跟随跳转：
-        // 命中币安跳转时，AlarmActivity 的「进入币哨查看详情」改为「打开币安查看行情」并打开同一 URL。
+        // 命中币安跳转时，AlarmActivity 的「进入行情哨兵查看详情」改为「打开币安查看行情」并打开同一 URL。
         val alarmJumpUrl = if (jumpPi != null) binanceUrl(jumpSymbol) else null
         val fullPi = PendingIntent.getActivity(
             ctx,

@@ -18,12 +18,12 @@
 2. 否则使用构建时注入的 `BuildConfig.DEFAULT_RELAY_BASE`（仅 `cloud` flavor）；
 3. 否则视为未配置：核心行情/K 线直连交易所；依赖中继的接口返回“未配置中继”。
 
-默认地址不会写入用户配置。`RelayUrl.redact` 用于日志和界面摘要，只保留 `scheme://host`。
+默认地址不会写入用户配置，也不会在界面、日志或诊断中展示；`RelayConfig.displayName()` 只返回“默认服务”或“自定义中继 · scheme://host”，`RelayConfig.sanitize()` 会清理错误/诊断文本里可能混入的内置地址。
 
 ### 两个构建版本
 
-- `cloud`：`applicationId com.coinsentinel.oss`，应用名“币哨”，构建时注入默认中继。
-- `selfhosted`：`applicationId com.coinsentinel.oss.selfhosted`，应用名“币哨·自建”，默认中继恒为空。
+- `cloud`：`applicationId com.coinsentinel.oss`，应用名“行情哨兵”，构建时注入默认服务地址（界面隐藏，可被用户自定义中继覆盖）。
+- `selfhosted`：`applicationId com.coinsentinel.oss.selfhosted`，应用名“行情哨兵”，默认中继恒为空。
 
 构建期校验位于 `app/build.gradle`：`cloud` release 缺合法 HTTPS 地址直接失败；`selfhosted` 检测到任何云地址直接失败。
 

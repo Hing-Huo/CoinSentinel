@@ -109,7 +109,10 @@ class RestPoller(
     private var lastFallbackAt = 0L
 
     @Volatile
-    private var lastFailReason = "连接失败"
+    private var failReasonRaw = "连接失败"
+    private var lastFailReason: String
+        get() = com.coinsentinel.oss.data.RelayConfig.sanitize(failReasonRaw)
+        set(value) { failReasonRaw = value }
 
     /** 本轮实际使用的行情源名字，用于健康档案的加加减减 */
     @Volatile

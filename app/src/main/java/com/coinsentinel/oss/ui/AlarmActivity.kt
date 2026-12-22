@@ -50,7 +50,7 @@ class AlarmActivity : AppCompatActivity() {
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
-        val title = intent.getStringExtra(EXTRA_TITLE) ?: "币哨警报"
+        val title = intent.getStringExtra(EXTRA_TITLE) ?: "行情哨兵警报"
         val body = intent.getStringExtra(EXTRA_BODY) ?: ""
 
         findViewById<TextView>(R.id.tvAlarmTitle).text = title

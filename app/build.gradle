@@ -34,14 +34,14 @@ android {
         cloud {
             dimension "relay"
             applicationId "com.coinsentinel.oss"
-            manifestPlaceholders = [appLabel: "币哨"]
+            manifestPlaceholders = [appLabel: "行情哨兵"]
             buildConfigField "String", "DEFAULT_RELAY_BASE", "\"${cloudRelayBase}\""
             buildConfigField "String", "DEFAULT_RELAY_SEED_IP", "\"${cloudRelaySeedIp}\""
         }
         selfhosted {
             dimension "relay"
             applicationId "com.coinsentinel.oss.selfhosted"
-            manifestPlaceholders = [appLabel: "币哨·自建"]
+            manifestPlaceholders = [appLabel: "行情哨兵"]
             buildConfigField "String", "DEFAULT_RELAY_BASE", "\"\""
             buildConfigField "String", "DEFAULT_RELAY_SEED_IP", "\"\""
         }

@@ -59,7 +59,7 @@ object AlertDigest {
         val tail = items.last().body.lineSequence().firstOrNull()?.takeIf { it.isNotBlank() }
         if (tail != null) sb.append("\n\n最新：").append(tail)
 
-        return "币哨 · ${items.size} 条告警" to sb.toString()
+        return "行情哨兵 · ${items.size} 条告警" to sb.toString()
     }
 
     /**

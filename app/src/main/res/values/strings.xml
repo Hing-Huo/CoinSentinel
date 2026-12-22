@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">币哨</string>
+    <string name="app_name">行情哨兵</string>
     <string name="tab_market">行情</string>
 
     <string name="tab_alert">告警</string>

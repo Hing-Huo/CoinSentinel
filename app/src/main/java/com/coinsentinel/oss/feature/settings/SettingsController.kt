@@ -268,9 +268,9 @@ class SettingsController(private val act: MainActivity) {
 
         row.setOnClickListener {
             when {
-                AlarmGate.canFullScreen(this) -> toast("系统已允许币哨弹出全屏提醒")
-                AlarmGate.openSettings(this) -> toast("在「全屏通知」里允许币哨")
-                else -> toast("请到 系统设置 → 通知 → 全屏通知 里允许币哨")
+                AlarmGate.canFullScreen(this) -> toast("系统已允许行情哨兵弹出全屏提醒")
+                AlarmGate.openSettings(this) -> toast("在「全屏通知」里允许行情哨兵")
+                else -> toast("请到 系统设置 → 通知 → 全屏通知 里允许行情哨兵")
             }
             renderFullScreenState()
         }
@@ -283,7 +283,7 @@ class SettingsController(private val act: MainActivity) {
                 return@setOnClickListener
             }
             if (notificationsTurnedOff()) {
-                toast("系统已关闭币哨通知，先打开")
+                toast("系统已关闭行情哨兵通知，先打开")
                 openAppNotificationSettings()
                 return@setOnClickListener
             }
@@ -637,13 +637,7 @@ class SettingsController(private val act: MainActivity) {
         var appliedRelay = cfg.relayBase
 
         fun renderRelaySource() {
-            val src = when (com.coinsentinel.oss.data.RelayConfig.source()) {
-                com.coinsentinel.oss.data.RelayConfig.Source.CUSTOM -> "自定义"
-                com.coinsentinel.oss.data.RelayConfig.Source.BUILTIN -> "内置默认"
-                com.coinsentinel.oss.data.RelayConfig.Source.NONE -> "未配置（核心功能直连）"
-            }
-            val host = com.coinsentinel.oss.data.RelayConfig.redacted()
-            tvRelaySource.text = if (host.isEmpty()) "当前来源：$src" else "当前来源：$src · $host"
+            tvRelaySource.text = "当前使用：" + com.coinsentinel.oss.data.RelayConfig.displayName()
         }
         renderRelaySource()
 
@@ -669,8 +663,8 @@ class SettingsController(private val act: MainActivity) {
                 if (announce) {
                     toast(
                         when (com.coinsentinel.oss.data.RelayConfig.source()) {
-                            com.coinsentinel.oss.data.RelayConfig.Source.CUSTOM -> "中继已切换"
-                            com.coinsentinel.oss.data.RelayConfig.Source.BUILTIN -> "已恢复内置默认中继"
+                            com.coinsentinel.oss.data.RelayConfig.Source.CUSTOM -> "已切换为自定义中继"
+                            com.coinsentinel.oss.data.RelayConfig.Source.BUILTIN -> "已恢复默认服务"
                             com.coinsentinel.oss.data.RelayConfig.Source.NONE -> "已清空中继，核心功能直连"
                         }
                     )
@@ -687,7 +681,7 @@ class SettingsController(private val act: MainActivity) {
                 toast("未配置中继")
                 return@setOnClickListener
             }
-            val shown = com.coinsentinel.oss.data.RelayConfig.redacted()
+            val shown = com.coinsentinel.oss.data.RelayConfig.displayName()
             toast("正在测试 $shown …")
             Thread({
                 val result = try {
@@ -758,7 +752,7 @@ class SettingsController(private val act: MainActivity) {
             when {
                 !hasNotifPermission() -> requestNotifPermission()
                 notificationsTurnedOff() -> {
-                    toast("系统已关闭币哨通知，报警收不到")
+                    toast("系统已关闭行情哨兵通知，报警收不到")
                     openAppNotificationSettings()
                 }
                 else -> toast("通知权限已开启")
@@ -770,7 +764,7 @@ class SettingsController(private val act: MainActivity) {
             @Suppress("DEPRECATION")
             val info = packageManager.getPackageInfo(packageName, 0)
             pageSettings.findViewById<TextView>(R.id.tvVersion).text =
-                "币哨 v${info.versionName} · 数据来源 Binance"
+                "行情哨兵 v${info.versionName} · 数据来源 Binance"
         } catch (e: Exception) {
             // keep default text
         }

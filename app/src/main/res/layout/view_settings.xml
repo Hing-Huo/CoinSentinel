@@ -407,7 +407,7 @@
 
                 <TextView
                     style="@style/SettingHint"
-                    android:text="屏幕顶部弹出的通知直接点 → 打开币安对应合约页；关掉后点通知仍打开币哨" />
+                    android:text="屏幕顶部弹出的通知直接点 → 打开币安对应合约页；关掉后点通知仍打开行情哨兵" />
             </LinearLayout>
 
             <androidx.appcompat.widget.SwitchCompat
@@ -532,13 +532,13 @@
             <TextView
                 android:id="@+id/tvRelaySource"
                 style="@style/SettingHint"
-                android:text="当前来源：读取中…" />
+                android:text="当前使用：读取中…" />
 
             <EditText
                 android:id="@+id/etFuturesApi"
                 style="@style/SettingInput"
                 android:layout_marginTop="8dp"
-                android:hint="https://你的中继域名（可带路径前缀）"
+                android:hint="https://你的中继域名（可带路径前缀，留空用默认服务）"
                 android:inputType="textUri" />
 
             <LinearLayout
@@ -559,12 +559,12 @@
                     style="@style/Widget.AppCompat.Button.Borderless"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="恢复默认" />
+                    android:text="清除自定义" />
             </LinearLayout>
 
             <TextView
                 style="@style/SettingHint"
-                android:text="留空时：默认中继版使用内置中继；自建版视为未配置，核心行情与告警仍可直连使用。"
+                android:text="留空时：默认服务版自动使用默认服务；自建版视为未配置，核心行情与告警仍可直连使用。填写自己的中继后将优先使用你的地址。"
                 android:layout_marginTop="4dp" />
         </LinearLayout>
 
@@ -727,7 +727,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="22dp"
             android:gravity="center"
-            android:text="币哨 · 数据来源 Binance"
+            android:text="行情哨兵 · 数据来源 Binance"
             android:textColor="@color/text_faint"
             android:textSize="11sp" />
 

@@ -71,7 +71,7 @@ object Diagnostics {
             val tlsMs = tlsVision.removePrefix("OK ").trim()
             val priceMs = restTicker.removePrefix("HTTP 200 ").trim()
             return buildString {
-                append("币哨 诊断 · ").append(Fmt.timeFull(System.currentTimeMillis())).append("\n\n")
+                append("行情哨兵 诊断 · ").append(Fmt.timeFull(System.currentTimeMillis())).append("\n\n")
                 append("✅ 一切正常：实时推送可用，价格即币安现货价。\n\n")
                 append("TLS ").append(tlsMs)
                 append(" · 取价 ").append(priceMs)
@@ -82,7 +82,7 @@ object Diagnostics {
         }
 
         val sb = StringBuilder()
-        sb.append("币哨 网络诊断  ").append(Fmt.timeFull(System.currentTimeMillis())).append("\n\n")
+        sb.append("行情哨兵 网络诊断  ").append(Fmt.timeFull(System.currentTimeMillis())).append("\n\n")
 
         sb.append("══ 结论 ══\n")
         when {
@@ -123,7 +123,7 @@ object Diagnostics {
         }
 
         sb.append("\n[6] App 最近一次取价\n")
-        sb.append("  ").append(RestPoller.lastRequestInfo.replace("\n", "\n  ")).append("\n")
+        sb.append("  ").append(com.coinsentinel.oss.data.RelayConfig.sanitize(RestPoller.lastRequestInfo).replace("\n", "\n  ")).append("\n")
 
         // 旧版这里还有一段「api.binance.com 主站」参考测试。App 从来不请求主站
         // （现货走 data-api.binance.vision，合约走中继），那段在国内必然报红，
@@ -150,7 +150,7 @@ object Diagnostics {
         if (base.isEmpty()) return "  未配置（合约数据直连交易所）\n"
 
         val sb = StringBuilder()
-        sb.append("  地址          ").append(com.coinsentinel.oss.data.RelayConfig.redacted()).append("\n")
+        sb.append("  来源          ").append(com.coinsentinel.oss.data.RelayConfig.displayName()).append("\n")
 
         val info = getText("$base/__info", 6000)
         sb.append("  /__info       ").append(info.first)

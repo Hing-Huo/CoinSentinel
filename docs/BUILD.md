@@ -12,12 +12,12 @@
 # 自建版（不带任何中继地址）
 ./gradlew :app:assembleSelfhostedRelease
 
-# 默认中继版（地址只在构建时注入）
+# 默认服务版（地址只在构建时注入）
 CS_CLOUD_RELAY_BASE=https://relay.example.com/<path> \
   ./gradlew :app:assembleCloudRelease
 ```
 
-可选：`CS_CLOUD_RELAY_SEED_IP` 为默认中继注入一个 DNS 种子 IP（仅 `cloud`）。
+可选：`CS_CLOUD_RELAY_SEED_IP` 为默认服务注入一个 DNS 种子 IP（仅 `cloud`）。
 
 ## 签名
 

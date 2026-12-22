@@ -48,5 +48,36 @@ object RelayConfig {
     /** 返回 null 表示当前没有可用中继，调用方应给出“未配置中继”的明确提示。 */
     fun requireBase(): String? = effectiveBase().takeIf { it.isNotEmpty() }
 
-    fun redacted(): String = RelayUrl.redact(effectiveBase())
+    /**
+     * 仅返回用户自定义中继的脱敏地址（scheme://host）。
+     *
+     * 内置默认服务的地址不在界面、日志或诊断中展示；调用方需要显示“当前用什么”
+     * 时用 [displayName]，不要直接读 [builtinBase]。
+     */
+    fun redacted(userBase: String): String = RelayUrl.redact(RelayUrl.normalize(userBase))
+
+    fun redacted(): String = redacted(Store.config.relayBase)
+
+    /** 给界面/诊断用的来源名称：内置地址只显示“默认服务”，不暴露主机。 */
+    fun displayName(userBase: String): String = when (source(userBase)) {
+        Source.CUSTOM -> {
+            val host = redacted(userBase)
+            if (host.isEmpty()) "自定义中继" else "自定义中继 · $host"
+        }
+        Source.BUILTIN -> "默认服务"
+        Source.NONE -> "未配置（核心功能直连）"
+    }
+
+    fun displayName(): String = displayName(Store.config.relayBase)
+
+    /** 清理可能混入文案的内置服务地址/主机名，避免在状态、错误、诊断中泄露。 */
+    fun sanitize(text: String): String {
+        if (text.isEmpty() || !hasBuiltin()) return text
+        var out = text
+        val base = builtinBase
+        if (base.isNotEmpty()) out = out.replace(base, "默认服务")
+        val host = builtinHost
+        if (host.isNotEmpty()) out = out.replace(host, "默认服务")
+        return out
+    }
 }
