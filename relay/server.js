@@ -277,22 +277,20 @@ function createRateLimiter(limit, windowMs) {
     const key = rateLimitKey(ip);
     const now = Date.now();
     let b = buckets.get(key);
-    if (b && now - b.start >= span) {
-      buckets.delete(key);
-      b = null;
-    }
+    if (b) buckets.delete(key);
+    if (b && now - b.start >= span) b = null;
     if (!b) {
-      if (buckets.size >= MAX_RATE_BUCKETS) {
-        for (const [k, v] of buckets) {
-          if (now - v.start >= span) buckets.delete(k);
-        }
-        // 桶表必须有硬上限：装不下时拒绝新键（fail-closed），避免内存无限增长。
-        if (buckets.size >= MAX_RATE_BUCKETS) return false;
-      }
       b = { start: now, count: 0 };
-      buckets.set(key, b);
     }
     b.count += 1;
+    // 命中即移到队尾（LRU），超上限只淘汰最久未用条目。不能直接拒绝新键：
+    // 攻击者用轮换来源把表打满后，会让所有新用户一起 429，反被用来做全站拒绝服务。
+    buckets.set(key, b);
+    while (buckets.size > MAX_RATE_BUCKETS) {
+      const oldest = buckets.keys().next().value;
+      if (oldest === undefined) break;
+      buckets.delete(oldest);
+    }
     return b.count <= limit;
   }
   return { check };

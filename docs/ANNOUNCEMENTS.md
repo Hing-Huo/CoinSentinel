@@ -88,7 +88,7 @@
 - 管理接口同时支持根路径 `/admin/announcements` 与 `<CS_TOKEN>/admin/announcements`；公开接口位于 `<base>/announcements`（即 `CS_TOKEN` 前缀之下）。
 - 状态码：未配置 `ADMIN_TOKEN` → `503`；鉴权失败 → `401`；IP 不在白名单 → `403`；限流 → `429`（带 `Retry-After`）；`Content-Type` 非 `application/json` → `415`；请求体超过 16KB → `413` 并关闭连接；JSON 非法/字段校验失败 → `400`；删除不存在 → `404`；未知管理路径 → `404`；不支持的方法 → `405`。
 - 请求体解析拒绝未知字段、数组、`null` 与非对象；`title`/`body` 去除首尾空白后校验长度，拒绝控制字符（允许 `\n`）；`expiresAt` 必须为 `0` 或大于当前时间的整数毫秒时间戳。
-- 限流分为三个独立桶：普通接口（`RATE_PER_MIN`，默认 120/min/IP）、公开公告（`ANNOUNCEMENTS_RATE_PER_MIN`，默认 120/min/IP）、管理接口（`ADMIN_RATE_PER_MIN`，默认 30/min/IP）。来源 IP 仅在 `TRUST_PROXY=1` 且对端可信时取单个合法 `X-Real-IP`，否则取 socket 地址；IPv6 按 `/64` 聚合，桶表有硬上限（满时拒绝新键）以防内存耗尽。伪造请求头无法绕过限流或白名单。
+- 限流分为三个独立桶：普通接口（`RATE_PER_MIN`，默认 120/min/IP）、公开公告（`ANNOUNCEMENTS_RATE_PER_MIN`，默认 120/min/IP）、管理接口（`ADMIN_RATE_PER_MIN`，默认 30/min/IP）。来源 IP 仅在 `TRUST_PROXY=1` 且对端可信时取单个合法 `X-Real-IP`，否则取 socket 地址；IPv6 按 `/64` 聚合，桶表有硬上限（满时按 LRU 淘汰最久未用条目，不拒绝新来源）以防内存耗尽。伪造请求头无法绕过限流或白名单。
 - 鉴权使用 `SHA-256` 摘要后的 `crypto.timingSafeEqual` 比较，长度不同也不会提前返回。
 - 持久化文件格式为 `{ "version": 1, "announcements": [...] }`；写入先落同目录临时文件再 `rename`，目录 `0700`、文件 `0600`（Windows 上权限位为尽力而为）。读取时逐项校验结构，损坏或非法项被丢弃并记录不含路径/堆栈的日志。
 - 审计日志为 JSON Lines：`{"ts":"ISO 时间","ip":"...","action":"create|update|delete|list|admin|publish","id":"...","result":"ok|unauthorized|forbidden_ip|rate_limited|rejected|not_found|..."}`；写入 `AUDIT_LOG` 文件（超过 1MB 轮转到 `.1`），未配置时写 stderr；绝不记录 token、Authorization 头、堆栈或内部路径。
