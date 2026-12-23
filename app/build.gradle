@@ -111,6 +111,12 @@ android {
     testOptions {
         unitTests.returnDefaultValues = true
         unitTests.includeAndroidResources = true
+        unitTests.all {
+            // Robolectric 默认从 repo1.maven.org 下载 android-all 运行时；改用 Maven Central 官方 CDN，
+            // 避免部分 CI/网络环境无法访问 repo1 导致测试在 MavenArtifactFetcher 处失败。
+            systemProperty 'robolectric.dependency.repo.id', 'central'
+            systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+        }
     }
 
     packagingOptions {
