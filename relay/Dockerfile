@@ -1,4 +1,4 @@
-FROM node:24-alpine
+FROM node:26-alpine
 WORKDIR /app
 COPY server.js package.json ./
 RUN mkdir -p /app/data && chown node:node /app/data && chmod 0700 /app/data
