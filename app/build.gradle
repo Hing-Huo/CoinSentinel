@@ -103,8 +103,9 @@ android {
     }
 
     lint {
-        abortOnError false
-        checkReleaseBuilds false
+        // 开源发布门禁：严重级别问题与 release 构建必须通过 lint。
+        abortOnError true
+        checkReleaseBuilds true
     }
 
     testOptions {

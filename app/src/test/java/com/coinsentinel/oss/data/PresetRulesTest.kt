@@ -7,7 +7,8 @@ import org.junit.Test
 import java.io.File
 
 /**
- * 预设规则文件（`rules/coinsentinel-preset.json`）。
+ * 预设规则文件（`rules/coinsentinel-preset.json`）与内置资源
+ * （`app/src/main/assets/coinsentinel-preset.json`），两者必须完全一致。
  *
  * **为什么要有这个测试**：规则文件是脚本生成的 JSON，一旦某条规则的
  * 字段名写错（比如 `windowSec` 写成 `window`），`RulesFile.parse`
@@ -22,7 +23,7 @@ import java.io.File
  */
 class PresetRulesTest {
 
-    /** 预设文件路径：binance-alert/app/src/test/... → 上三级是项目根 */
+    /** 预设文件路径：模块工作目录 app/ → 上级是项目根 */
     private fun presetFile(): File {
         val candidates = listOf(
             File("../rules/coinsentinel-preset.json"),
@@ -31,6 +32,25 @@ class PresetRulesTest {
         )
         return candidates.firstOrNull { it.exists() }
             ?: error("找不到预设规则文件，试过：${candidates.map { it.absolutePath }}")
+    }
+
+    /** 应用实际打包进 APK 的预设资源。 */
+    private fun bundledPresetFile(): File {
+        val candidates = listOf(
+            File("src/main/assets/coinsentinel-preset.json"),
+            File("app/src/main/assets/coinsentinel-preset.json")
+        )
+        return candidates.firstOrNull { it.exists() }
+            ?: error("找不到内置预设文件，试过：${candidates.map { it.absolutePath }}")
+    }
+
+    @Test
+    fun `仓库预设与应用内置资源完全一致`() {
+        assertEquals(
+            "rules/coinsentinel-preset.json 与 app/src/main/assets/coinsentinel-preset.json 不一致，请同步后提交",
+            presetFile().readText(),
+            bundledPresetFile().readText()
+        )
     }
 
     private fun parse(): List<AlertRule> {
@@ -223,7 +243,7 @@ class PresetRulesTest {
     /**
      * 预设里不能出现均线交叉语义的规则。
      *
-     * `tools/zhihu_quant_check.py` 在 8 币 4 年 2h 数据上实测：
+     * 维护者在 8 币 4 年 2h 数据上实测：
      * MA5/20 金叉死叉净年化 **4.69%**（买入持有 20.64%）、Calmar **0.07**、每年 140 笔。
      * 也就是「胜率 17%、年化 <7%」这条外部经验在我们数据上完全成立。
      * 加一条均线规则进预设，等于默认给用户一个负期望信号，所以用测试钉死。

@@ -108,11 +108,12 @@ object BaseApi {
         return out.readUtf8()
     }
 
-    /** JSON POST（翻译等批量接口）：与 [get] 同一错误口径 */
+    /** JSON POST：与 [get] 同一错误口径与响应体上限 */
     fun postJson(
         path: String,
         payload: JSONObject,
         client: OkHttpClient = Http.base,
+        maxBodyBytes: Long = 512 * 1024,
         cb: (String?, String?) -> Unit
     ) {
         val base = baseUrl()
@@ -140,7 +141,7 @@ object BaseApi {
             override fun onResponse(call: Call, response: Response) {
                 val out = try {
                     response.use { r ->
-                        val body = r.body?.string() ?: ""
+                        val body = readBody(r, maxBodyBytes)
                         if (r.isSuccessful) body to null else null to httpError(r.code, body)
                     }
                 } catch (e: Exception) {
@@ -164,7 +165,7 @@ object BaseApi {
         }
         return when (code) {
             400 -> if (detail.isEmpty()) "参数错误（400）" else "参数错误：$detail"
-            404 -> if (detail.isEmpty()) "原文不存在（404）" else "原文不存在：$detail"
+            404 -> if (detail.isEmpty()) "接口或资源不存在（404）" else "接口或资源不存在：$detail"
             503 -> if (detail.isEmpty()) "服务不可用（503）" else "服务不可用：$detail"
             502 -> if (detail.isEmpty()) "上游抓取失败（502）" else "上游抓取失败：$detail"
             405 -> "接口不支持该请求（405）"

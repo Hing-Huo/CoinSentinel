@@ -140,12 +140,12 @@ object Diagnostics {
     /** 从中继报告里抽一句结论，给「全通」时的一行摘要用 */
     private fun relayShort(text: String): String {
         if (text.contains("未配置")) return "未配置（合约走 Gate）"
-        val ver = Regex("版本\\s+(\\S+)").find(text)?.groupValues?.get(1)
-        return if (ver != null) "正常 $ver" else "正常"
+        val api = Regex("api\\s+(\\S+)").find(text)?.groupValues?.get(1)
+        return if (api != null) "正常（api $api）" else "正常"
     }
 
     /**
-     * 合约中继体检：/__info 看落在哪个区域，premiumIndex 看实际取数通不通。
+     * 合约中继体检：/__capabilities 看能力与协议版本，premiumIndex 看实际取数通不通。
      * 地址留空时说明合约走 Gate.io，不算异常。
      */
     private fun relayReport(): String {
@@ -155,13 +155,21 @@ object Diagnostics {
         val sb = StringBuilder()
         sb.append("  来源          ").append(com.coinsentinel.oss.data.RelayConfig.displayName()).append("\n")
 
-        val info = getText("$base/__info", 6000)
-        sb.append("  /__info       ").append(info.first)
-        if (info.second.isNotEmpty()) {
+        val caps = getText("$base/__capabilities", 6000)
+        sb.append("  /__capabilities ").append(caps.first)
+        if (caps.second.isNotEmpty()) {
             try {
-                val o = JSONObject(info.second)
-                val relayVer = o.optString("relay", "")
-                if (relayVer.isNotEmpty()) sb.append("  版本 ").append(relayVer.substringAfterLast('/'))
+                val o = JSONObject(caps.second)
+                val api = o.opt("api")
+                if (api != null && api != JSONObject.NULL) sb.append("  api ").append(api)
+                val features = o.optJSONArray("features")
+                if (features != null) {
+                    val list = ArrayList<String>()
+                    for (i in 0 until features.length()) {
+                        features.optString(i, "").takeIf { it.isNotEmpty() }?.let { list.add(it) }
+                    }
+                    if (list.isNotEmpty()) sb.append("  ").append(list.joinToString(","))
+                }
             } catch (e: Exception) {
                 // 非 JSON 就只显示 HTTP 状态
             }

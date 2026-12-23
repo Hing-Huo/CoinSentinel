@@ -2,6 +2,13 @@
 
 ## 未发布（安全加固）
 
+- 开源发布整改：统一 `app/src/main/assets/coinsentinel-preset.json` 与 `rules/coinsentinel-preset.json`（10 分钟窗口放量规则）并增加一致性单测；同步预设文档与 README。
+- 发布流水线：tag 发布前执行全历史 gitleaks 扫描；强制校验 `COIN_SIGNING_CERT_SHA256` 与 `CS_CLOUD_RELAY_BASE`；发布资产统一命名为 `CoinSentinel-<version>-{cloud,selfhosted}.apk`。
+- CI：补充 `pull-requests: read` 权限、cloud 单测、Android lint 门禁、Android SDK 组件安装与预设一致性检查；启用 `lint.abortOnError` 与 `checkReleaseBuilds`；新增 Dependabot。
+- 客户端：网络诊断改用参考中继真实提供的 `/__capabilities`；移除新闻模块遗留的 404 文案；POST 响应体限制 512 KiB；Telegram/PushPlus HTML 内容统一转义。
+- 参考中继：WebSocket 升级默认拒绝带 `Origin` 的浏览器请求（可用 `ALLOWED_WS_ORIGINS` 放行）；路径 token 改为常量时间比较；未捕获异常后优雅停机并异常退出。
+- 开源合规：补全 `NOTICE`、`THIRD_PARTY_NOTICES.md`、`docs/DATA_PROVENANCE.md`、`docs/PRIVACY.md`（DoH 与推送数据流）、`CONTRIBUTING.md`（贡献许可）、`CODE_OF_CONDUCT.md`、Issue 模板；补全 `.gitignore` 与 gitleaks 误报 allowlist。
+
 - 参考中继：拒绝占位/弱/与 `CS_TOKEN` 相同的管理令牌；补齐上游响应体（1 MiB）与全局并发上限；收紧只读转发白名单（移除 `exchangeInfo` 全量、24hr 全市场和无 `symbol` 参数请求）；兼容 App 的 `/fapi/batch?symbols=A,B&fmt=2` 调用；限流对 IPv6 按 `/64` 聚合并给桶表加上限；只在可信对端后采信单个 `X-Real-IP`。
 - Android：中继地址强制 HTTPS、拒绝 URL 中嵌入凭证/query，日志与诊断不再回显路径 token/userinfo；所有 HTTP 响应体统一限制 2 MiB；修复自定义中继现货请求丢失路径/端口、响应 symbol 可污染历史和批量解析忽略请求白名单的问题；修复 CSV 公式注入、旧明文推送凭证迁移、加密失败导致凭据字段丢失、公告深层 JSON 崩溃/更新不重显/截断误标已读/控制符伪造级别，并关闭 BootReceiver 的第三方广播暴露。
 - 供应链：修复官方 Gradle Wrapper 并校验发行包 SHA-256；构建期对注入地址做转义与严格 HTTPS 校验；CI 的 Action 固定 commit SHA，密钥扫描前置并覆盖全历史；发布拆分为只读构建签名 job 与仅发布 job，增加签名/指纹校验和可用校验和文件。

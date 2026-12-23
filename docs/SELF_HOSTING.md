@@ -70,6 +70,7 @@ HOST=127.0.0.1 PORT=9000 node server.js
 - `TRUST_PROXY=1`：**仅**在 Caddy/Nginx 等反向代理之后开启。只有 socket 对端是内网/回环地址或位于 `TRUSTED_PROXY_IPS` 时才采信单个合法的 `X-Real-IP`，伪造/逗号拼接头会被忽略；直连公网时保持 0。
 - `TRUSTED_PROXY_IPS`：可选，显式允许传入 `X-Real-IP` 的代理 IP（逗号分隔）。代理在公网地址时必须填写；未设置时只信任内网/回环对端。
 - `MAX_UPSTREAM_BYTES` / `MAX_INFLIGHT_UPSTREAM`：上游响应体上限（默认 1 MiB）与全局在途上游请求上限（默认 32）；超限分别返回 502/503，防止少量大响应拖垮中继。
+- `ALLOWED_WS_ORIGINS`：可选，逗号分隔的浏览器 `Origin` 白名单；留空时拒绝所有带 `Origin` 的 WebSocket 升级（原生 App 不发送 `Origin`，不受影响），避免任意网页跨站占用连接额度。
 - `ANNOUNCEMENTS_FILE`：公告持久化文件，默认 `relay/data/announcements.json`；原子写入，目录 `0700`、文件 `0600`。
 - `AUDIT_LOG`：审计日志文件；未设置时写 stderr；不记录 token。
 - `ADMIN_RATE_PER_MIN`（默认 30）、`ANNOUNCEMENTS_RATE_PER_MIN`（默认 120）：每 IP 每分钟限流。

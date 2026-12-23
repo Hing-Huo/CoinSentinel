@@ -32,6 +32,7 @@ curl "http://127.0.0.1:9000/$CS_TOKEN/announcements"
 - 仅在设置非空 `ADMIN_TOKEN` 后启用，否则所有 `/admin/*` 返回 `503`。`ADMIN_TOKEN` 至少 32 字节且不能与 `CS_TOKEN` 相同；占位值/弱值/相同值会让服务启动失败（fail-closed）。
 - 鉴权：`Authorization: Bearer <ADMIN_TOKEN>` 或 `X-Admin-Token`，常量时间比较；可选 `ADMIN_ALLOW_IPS` 逗号分隔白名单。
 - 只有 `TRUST_PROXY=1`、且 socket 对端属于 `TRUSTED_PROXY_IPS`（未设置时仅内网/回环）时才信任单个合法的 `X-Real-IP`；取不到时回落 socket 地址。限流键对 IPv6 按 `/64` 聚合。
+- WebSocket 升级默认拒绝携带 `Origin` 请求头的连接；如确有浏览器客户端，需将完整来源（如 `https://example.com`）加入 `ALLOWED_WS_ORIGINS`。原生 App 不发送 `Origin`，不受影响。
 - 请求体上限 16KB，必须 `application/json` 且为 JSON object；超限返回 413 并关闭连接。
 - 公告持久化到 `ANNOUNCEMENTS_FILE`（默认 `relay/data/announcements.json`），原子写入；目录 0700、文件 0600；文件损坏回退空列表并记日志。
 - 审计日志写入 `AUDIT_LOG`（未设置时写 stderr），记录时间、IP、动作、id、结果，不记录 token；超过 1MB 轮转到 `.1`。
@@ -45,6 +46,7 @@ curl "http://127.0.0.1:9000/$CS_TOKEN/announcements"
 | `ADMIN_ALLOW_IPS` | 空 | 管理接口 IP 白名单，逗号分隔 |
 | `TRUST_PROXY` | `0` | 设为 `1` 才信任 `X-Real-IP`（仅反代后使用） |
 | `TRUSTED_PROXY_IPS` | 空（只信任内网/回环对端） | 允许传入 `X-Real-IP` 的代理地址，逗号分隔；代理在公网 IP 时显式列出 |
+| `ALLOWED_WS_ORIGINS` | 空 | 允许的浏览器 `Origin` 来源（逗号分隔）；留空拒绝所有带 `Origin` 的 WebSocket 升级 |
 | `RATE_PER_MIN` | `120` | 普通接口每 IP 每分钟上限 |
 | `ANNOUNCEMENTS_RATE_PER_MIN` | `120` | 公开公告接口每 IP 每分钟上限 |
 | `ADMIN_RATE_PER_MIN` | `30` | 管理接口每 IP 每分钟上限 |

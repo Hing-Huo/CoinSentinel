@@ -1402,13 +1402,20 @@ object Notifier {
         val url = "https://api.telegram.org/bot${cfg.tgToken.trim()}/sendMessage"
         val form = FormBody.Builder()
             .add("chat_id", cfg.tgChatId.trim())
-            .add("text", "<b>$title</b>\n$body")
+            // parse_mode=HTML：标题/正文必须转义，否则含 <、>、& 的规则名或公告会让 Telegram 返回 400
+            .add("text", "<b>${escapeHtml(title)}</b>\n${escapeHtml(body)}")
             .add("parse_mode", "HTML")
             .add("disable_web_page_preview", "true")
             .build()
         val req = Request.Builder().url(url).post(form).build()
         dispatch("telegram", req, onResult)
     }
+
+    /** Telegram HTML parse_mode 的文本转义（仅需处理 & < >）。 */
+    internal fun escapeHtml(s: String): String = s
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
 
     /** 传纯文本即可，换行由这里统一转成 HTML 的 <br/>（此前调用方和本函数各转一次，纯属重复） */
     fun sendPushplus(cfg: AppConfig, title: String, body: String, onResult: ((Boolean, String) -> Unit)? = null) {
@@ -1418,8 +1425,8 @@ object Notifier {
         }
         val json = JSONObject().apply {
             put("token", cfg.pushplusToken.trim())
-            put("title", title)
-            put("content", body.replace("\n", "<br/>"))
+            put("title", escapeHtml(title))
+            put("content", escapeHtml(body).replace("\n", "<br/>"))
             put("template", "html")
         }
         val req = Request.Builder()

@@ -959,7 +959,7 @@ class MainActivity : AppCompatActivity() {
          *  Notifier 也要用，所以不能是 private。 */
         const val EXTRA_RULE_ID = "rule_id"
     }
-    /** 预设规则在 assets 里的路径，由 tools/make_rule_preset.py 生成后拷入 */
+    /** 预设规则在 assets 里的路径；须与 rules/coinsentinel-preset.json 保持一致（单测校验） */
     internal val PRESET_RULES_ASSET = "coinsentinel-preset.json"
 
     internal fun exportRules() {

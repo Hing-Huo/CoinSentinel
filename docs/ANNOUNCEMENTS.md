@@ -113,5 +113,5 @@
 - 反向代理**覆盖** `X-Real-IP`，服务端设置 `TRUST_PROXY=1`；代理在公网 IP 时配置 `TRUSTED_PROXY_IPS`。直连场景不要开 `TRUST_PROXY`，不要把 relay 端口暴露公网。
 - 定期备份 `announcements.json`；升级/重启后验证 `GET /announcements`。
 - 监控 4xx/5xx/429 与审计日志；异常增长时先收紧 `RATE_PER_MIN` / `ADMIN_RATE_PER_MIN` 或封禁 IP。
-- 行情 WebSocket 透传有全局/单 IP 并发上限（`MAX_WS_CONNECTIONS` / `MAX_WS_PER_IP`），防止连接耗尽。
+- 行情 WebSocket 透传有全局/单 IP 并发上限（`MAX_WS_CONNECTIONS` / `MAX_WS_PER_IP`），防止连接耗尽；升级请求默认只接受不带 `Origin` 的原生客户端，浏览器来源需显式加入 `ALLOWED_WS_ORIGINS`。
 - `MAX_UPSTREAM_BYTES`（默认 1 MiB）与 `MAX_INFLIGHT_UPSTREAM`（默认 32）限制上游响应大小/全局在途请求；`/fapi/batch` 兼容逗号分隔与 JSON 数组 symbols，24hr 全量接口与 `exchangeInfo` 不再转发。

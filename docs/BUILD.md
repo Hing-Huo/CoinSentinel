@@ -36,8 +36,17 @@ COIN_SIGNING_STRICT=true
 ## 测试
 
 ```bash
+cd relay && npm test
 ./gradlew :app:testSelfhostedDebugUnitTest
+./gradlew :app:testCloudDebugUnitTest -PCS_CLOUD_RELAY_BASE=https://relay.invalid
+./gradlew :app:lintSelfhostedDebug
 ```
+
+## 发布产物命名
+
+CI 直接构建出的文件位于 `app/build/outputs/apk/<flavor>/release/app-<flavor>-release.apk`；
+发布流水线在附加到 GitHub Release 时会重命名为
+`CoinSentinel-<version>-selfhosted.apk` 与 `CoinSentinel-<version>-cloud.apk`，并生成 `SHA256SUMS.txt`。
 
 ## 输出
 

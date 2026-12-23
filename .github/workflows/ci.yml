@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -40,10 +41,33 @@ jobs:
         with:
           node-version: '24'
       - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+      - name: Ensure Android SDK packages
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            for candidate in \
+              "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+              "$SDK_ROOT/cmdline-tools/bin/sdkmanager" \
+              "$SDK_ROOT/tools/bin/sdkmanager"; do
+              if [ -x "$candidate" ]; then SDKMANAGER="$candidate"; break; fi
+            done
+          fi
+          [ -n "$SDKMANAGER" ] && [ -x "$SDKMANAGER" ] || { echo "sdkmanager not found"; exit 1; }
+          # sdkmanager 可能在接受完许可后提前退出，yes 收到 SIGPIPE 不应让步骤失败
+          set +o pipefail
+          yes | "$SDKMANAGER" "platforms;android-33" "build-tools;34.0.0" >/dev/null
       - name: Relay tests (announcements/security)
         run: cd relay && npm test
+      - name: Preset consistency (assets == rules)
+        run: cmp rules/coinsentinel-preset.json app/src/main/assets/coinsentinel-preset.json
       - name: Unit tests (selfhosted)
         run: ./gradlew :app:testSelfhostedDebugUnitTest --no-daemon
+      - name: Unit tests (cloud, placeholder relay)
+        run: ./gradlew :app:testCloudDebugUnitTest -PCS_CLOUD_RELAY_BASE=https://relay.invalid --no-daemon
+      - name: Android lint
+        run: ./gradlew :app:lintSelfhostedDebug --no-daemon
       - name: Build selfhosted debug
         run: ./gradlew :app:assembleSelfhostedDebug --no-daemon
       - name: Build cloud debug with placeholder relay

@@ -189,6 +189,14 @@ function loadConfig(options) {
   const trustedList = Array.isArray(trustedRaw) ? trustedRaw : String(trustedRaw || "").split(",");
   const trustedProxyIps = trustedList.map((s) => normalizeIp(s)).filter(isValidIpString);
 
+  // WebSocket 升级请求的 Origin 白名单。原生 App 不发送 Origin；浏览器会自动带 Origin，
+  // 默认全部拒绝，避免任意网页借用户浏览器占用中继连接额度（跨站 WebSocket 劫持）。
+  const wsOriginRaw = fromOptOrEnv("allowedWsOrigins", "ALLOWED_WS_ORIGINS", "");
+  const wsOriginList = Array.isArray(wsOriginRaw) ? wsOriginRaw : String(wsOriginRaw || "").split(",");
+  const allowedWsOrigins = wsOriginList
+    .map((s) => String(s).trim().toLowerCase())
+    .filter(Boolean);
+
   const trustProxy =
     opt.trustProxy !== undefined ? Boolean(opt.trustProxy) : env.TRUST_PROXY === "1";
 
@@ -223,6 +231,7 @@ function loadConfig(options) {
     adminToken,
     adminAllowIps,
     trustedProxyIps,
+    allowedWsOrigins,
     trustProxy,
     announcementsFile,
     auditLog,
@@ -687,8 +696,11 @@ function createRelayServer(options) {
   function stripToken(pathname) {
     if (!cfg.csToken) return pathname;
     const prefix = "/" + cfg.csToken;
-    if (pathname === prefix) return "/";
-    if (pathname.startsWith(prefix + "/")) return pathname.slice(prefix.length);
+    // 常量时间比较前缀，避免通过响应时间逐字节猜测路径 token。
+    if (pathname.length < prefix.length) return null;
+    if (!safeEqual(pathname.slice(0, prefix.length), prefix)) return null;
+    if (pathname.length === prefix.length) return "/";
+    if (pathname.charAt(prefix.length) === "/") return pathname.slice(prefix.length);
     return null;
   }
 
@@ -1133,6 +1145,21 @@ function createRelayServer(options) {
       socket.destroy();
       return;
     }
+    // 浏览器会自动携带 Origin；只有显式列入 ALLOWED_WS_ORIGINS 的来源才放行。
+    // 原生客户端（OkHttp）默认不发 Origin，不受影响。
+    const origin = req.headers.origin;
+    if (typeof origin === "string" && origin.trim() !== "") {
+      const normalizedOrigin = origin.trim().toLowerCase();
+      if (!cfg.allowedWsOrigins.includes(normalizedOrigin)) {
+        try {
+          socket.write("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
+        } catch (e) {
+          /* ignore */
+        }
+        socket.destroy();
+        return;
+      }
+    }
     const ip = clientIp(req);
     const ipKey = rateLimitKey(ip);
     if (!generalLimiter.check(ip)) {
@@ -1251,17 +1278,20 @@ if (require.main === module) {
       } features=${CAPABILITIES.features.join(",")}`
     );
   });
-  const shutdown = () => {
-    server.close(() => process.exit(0));
-    const t = setTimeout(() => process.exit(1), 5000);
+  const shutdown = (code) => {
+    server.close(() => process.exit(code));
+    const t = setTimeout(() => process.exit(code || 1), 5000);
     if (t.unref) t.unref();
   };
-  process.on("SIGTERM", shutdown);
-  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", () => shutdown(0));
+  process.on("SIGINT", () => shutdown(0));
   process.on("uncaughtException", (e) => {
     console.error("[relay] uncaught exception: " + ((e && (e.code || e.name)) || "unknown"));
+    // 未捕获异常后进程状态可能已不一致：记录后优雅停机，异常退出便于进程管理器重启。
+    shutdown(1);
   });
   process.on("unhandledRejection", () => {
     console.error("[relay] unhandled rejection");
+    shutdown(1);
   });
 }

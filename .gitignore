@@ -2,6 +2,7 @@
 build/
 app/build/
 .gradle/
+.kotlin/
 *.apk
 *.aab
 *.ap_
@@ -14,6 +15,14 @@ screenshots/
 local.properties
 .build-env/
 .tmpdb/
+
+# 安全扫描工具状态（本机生成，绝不入库）
+.code-security/
+.gitleaks-report.json
+
+# 中继运行时数据
+relay/data/
+deploy/data/
 
 # 密钥与凭证（绝不入库）
 keystore/
@@ -33,12 +42,14 @@ signing.properties
 
 # IDE / 系统
 .idea/
+.vscode/
 *.iml
 .DS_Store
 Thumbs.db
 
 # 日志与临时文件
 *.log
+*.hprof
 captures/
 *.db
 *.sqlite

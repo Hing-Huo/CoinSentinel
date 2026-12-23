@@ -6,13 +6,27 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Secret scan (full history)
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   build:
+    needs: secrets
     runs-on: ubuntu-latest
     environment: release
     permissions:
@@ -25,7 +39,28 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
       - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+
+      - name: Ensure Android SDK packages
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            for candidate in \
+              "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+              "$SDK_ROOT/cmdline-tools/bin/sdkmanager" \
+              "$SDK_ROOT/tools/bin/sdkmanager"; do
+              if [ -x "$candidate" ]; then SDKMANAGER="$candidate"; break; fi
+            done
+          fi
+          [ -n "$SDKMANAGER" ] && [ -x "$SDKMANAGER" ] || { echo "sdkmanager not found"; exit 1; }
+          # sdkmanager 可能在接受完许可后提前退出，yes 收到 SIGPIPE 不应让步骤失败
+          set +o pipefail
+          yes | "$SDKMANAGER" "platforms;android-33" "build-tools;34.0.0" >/dev/null
 
       - name: Validate release tag
         run: |
@@ -34,6 +69,9 @@ jobs:
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "tag must be vX.Y.Z"; exit 1; }
           version="$(sed -n 's/^[[:space:]]*versionName "\([^"]*\)".*/\1/p' app/build.gradle | head -n 1)"
           [ "$tag" = "v$version" ] || { echo "tag $tag does not match versionName $version"; exit 1; }
+
+      - name: Relay tests
+        run: cd relay && npm test
 
       - name: Test
         run: ./gradlew :app:testSelfhostedDebugUnitTest --no-daemon
@@ -75,6 +113,8 @@ jobs:
           EXPECTED_SIGNER_SHA256: ${{ secrets.COIN_SIGNING_CERT_SHA256 }}
         run: |
           set -euo pipefail
+          [ -n "${CLOUD_BASE:-}" ] || { echo "missing CS_CLOUD_RELAY_BASE secret"; exit 1; }
+          [ -n "${EXPECTED_SIGNER_SHA256:-}" ] || { echo "missing COIN_SIGNING_CERT_SHA256 secret"; exit 1; }
           python3 - <<'PY'
           import os, zipfile
           cloud = os.environ["CLOUD_BASE"].encode()
@@ -101,19 +141,20 @@ jobs:
               echo "refusing debug-signed release APK: $apk"
               exit 1
             fi
-            if [ -n "${EXPECTED_SIGNER_SHA256:-}" ]; then
-              echo "$out" | grep -qi "Signer #1 certificate SHA-256 digest: ${EXPECTED_SIGNER_SHA256}" \
-                || { echo "unexpected signer certificate: $apk"; exit 1; }
-            fi
+            echo "$out" | grep -qi "Signer #1 certificate SHA-256 digest: ${EXPECTED_SIGNER_SHA256}" \
+              || { echo "unexpected signer certificate: $apk"; exit 1; }
           done
 
       - name: Stage release assets with checksums
         run: |
           set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
           mkdir -p "$RUNNER_TEMP/dist"
-          cp app/build/outputs/apk/selfhosted/release/app-selfhosted-release.apk "$RUNNER_TEMP/dist/"
-          cp app/build/outputs/apk/cloud/release/app-cloud-release.apk "$RUNNER_TEMP/dist/"
-          (cd "$RUNNER_TEMP/dist" && sha256sum app-selfhosted-release.apk app-cloud-release.apk > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
+          cp app/build/outputs/apk/selfhosted/release/app-selfhosted-release.apk \
+            "$RUNNER_TEMP/dist/CoinSentinel-${version}-selfhosted.apk"
+          cp app/build/outputs/apk/cloud/release/app-cloud-release.apk \
+            "$RUNNER_TEMP/dist/CoinSentinel-${version}-cloud.apk"
+          (cd "$RUNNER_TEMP/dist" && sha256sum "CoinSentinel-${version}-selfhosted.apk" "CoinSentinel-${version}-cloud.apk" > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
 
       - name: Upload release assets
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -147,9 +188,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
           gh release create "$GITHUB_REF_NAME" \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
             --title "CoinSentinel $GITHUB_REF_NAME" \
             --generate-notes \
-            dist/app-selfhosted-release.apk dist/app-cloud-release.apk dist/SHA256SUMS.txt
+            "dist/CoinSentinel-${version}-selfhosted.apk" \
+            "dist/CoinSentinel-${version}-cloud.apk" \
+            dist/SHA256SUMS.txt

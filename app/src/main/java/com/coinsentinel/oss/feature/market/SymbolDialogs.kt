@@ -46,7 +46,7 @@ class SymbolDialogs(private val act: MainActivity) {
     /**
      * 「为什么告警不是交易信号」说明。
      *
-     * 这段不是套话，每一条都能在 tools/zhihu_quant_check.py 里复现：
+     * 这段不是套话，每一条都能在 离线回测脚本 里复现：
      * 8 币 × 2022-10~2026-10 × 2h 原始 K 线，成本 taker 0.05% + 滑点 0.02%/边，
      * 信号 t 收盘产生、t+1 执行。数字写死在这里，改动须同步重跑脚本。
      */

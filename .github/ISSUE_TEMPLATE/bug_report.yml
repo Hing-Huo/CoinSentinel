@@ -1,0 +1,55 @@
+name: Bug 报告
+description: 报告可复现的功能缺陷或崩溃（请先移除真实地址、token 与个人数据）
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请勿在 Issue 中粘贴真实中继地址、token、keystore、`.env`、日志中的凭证或用户数据。
+        安全漏洞请按 SECURITY.md 通过 GitHub Security Advisory 私下报告。
+  - type: input
+    id: version
+    attributes:
+      label: 版本 / 构建
+      description: 例如 v3.0.0 cloud 或 selfhosted，以及 Android 版本与机型
+      placeholder: v3.0.0 selfhosted / Android 14
+    validations:
+      required: true
+  - type: dropdown
+    id: build
+    attributes:
+      label: 构建类型
+      options:
+        - cloud（默认服务）
+        - selfhosted（自建中继）
+        - 从源码构建
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: 1. ... 2. ... 3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为与实际行为
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 脱敏后的日志或截图
+      description: 请确认已移除真实中继地址、token、推送凭证与个人信息
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我已搜索现有 Issue，确认不是重复问题
+          required: true
+        - label: 我已移除所有真实地址、凭证与个人数据
+          required: true

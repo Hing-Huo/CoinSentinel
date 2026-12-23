@@ -3,7 +3,7 @@ package com.coinsentinel.oss.data
 /**
  * 告警频率 → 交易成本估算（纯逻辑，不碰 Android，可单测）。
  *
- * 为什么需要它：`tools/zhihu_quant_check.py` 在 8 币 4 年数据上算出——
+ * 为什么需要它：离线回测脚本 在 8 币 4 年数据上算出——
  * 同一个 EMA20/60 信号，1h 上每年 79 笔，毛利 22.6% 被手续费+滑点吃掉 12.6pp（56%）；
  * 2h 上 38 笔吃掉 6.2pp；4h 上 18 笔只吃掉 3.1pp。
  * 也就是说**决定策略生死的不是信号本身，是「一年做多少次」**。
@@ -14,7 +14,7 @@ package com.coinsentinel.oss.data
  */
 object AlertCost {
 
-    /** 单边成本：taker 0.05% + 滑点 0.02%。与 tools/zhihu_quant_check.py 同口径 */
+    /** 单边成本：taker 0.05% + 滑点 0.02%。与离线回测脚本同口径 */
     const val COST_ONE_SIDE = 0.0007
 
     /** 一次完整往返（开+平）的成本 */

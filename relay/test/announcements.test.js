@@ -6,6 +6,7 @@ const http = require("http");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+const net = require("net");
 
 const { createRelayServer } = require("../server.js");
 
@@ -951,4 +952,32 @@ test("上游并发上限：慢请求占满名额时新请求快速返回 503", a
   } finally {
     release();
   }
+});
+
+test("WebSocket 升级拒绝未列入白名单的浏览器 Origin", async (t) => {
+  const ctx = await startServer(t, { csToken: "secret", allowedWsOrigins: [] });
+  const requestText =
+    "GET /secret/ws/dstream?streams=btcusdt@ticker HTTP/1.1\r\n" +
+    "Host: 127.0.0.1\r\n" +
+    "Upgrade: websocket\r\n" +
+    "Connection: Upgrade\r\n" +
+    "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n" +
+    "Sec-WebSocket-Version: 13\r\n" +
+    "Origin: https://evil.example\r\n\r\n";
+  const out = await new Promise((resolve) => {
+    let data = "";
+    const sock = net.connect(ctx.port, "127.0.0.1", () => sock.write(requestText));
+    const finish = () => {
+      sock.destroy();
+      resolve(data);
+    };
+    sock.on("data", (chunk) => {
+      data += chunk.toString("utf8");
+      if (data.includes("\r\n\r\n")) finish();
+    });
+    sock.on("error", finish);
+    sock.on("close", finish);
+    setTimeout(finish, 1500);
+  });
+  assert.match(out, /^HTTP\/1\.1 403 Forbidden/);
 });

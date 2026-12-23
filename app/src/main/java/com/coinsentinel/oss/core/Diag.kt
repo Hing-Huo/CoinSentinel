@@ -13,12 +13,11 @@ import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * 进程内诊断汇总（v2.8.2）：定时上报到服务端，便于远程排查。
+ * 进程内诊断汇总：只保留最近错误与计数，供本机诊断页/问题排查读取。
  *
  * 只记录「事实」：链路状态、配置口径、错误原文、失败计数；
  * 不记录凭证、不记录完整中继 URL（避免 token 落进日志）。
- *
- * 读取方是 [DiagReporter]：每 10 分钟一次，大单配置变化后 30 秒补一次。
+ * 自动上报链路已删除，本对象不会把内容发送到任何服务器。
  */
 object Diag {
 

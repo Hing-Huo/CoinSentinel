@@ -17,7 +17,7 @@ object DataSourceState {
     @Volatile
     var futures: String = ""
 
-    /** 中继所在区域（如 AMS / ORD），来自 /__info；走 Gate 时为空 */
+    /** 中继所在区域（如 AMS / ORD），来自扩展中继信息接口；走 Gate 或参考中继时为空 */
     @Volatile
     var futuresRegion: String = ""
 

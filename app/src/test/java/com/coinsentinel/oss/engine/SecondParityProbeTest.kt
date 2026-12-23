@@ -8,7 +8,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * 手动探针：打印内置 3 小时数据上的逐笔成交，供 `tools/bt1s/test_parity.py` 做跨实现对比。
+ * 手动探针：打印内置 3 小时数据上的逐笔成交，供 跨实现对比脚本 做跨实现对比。
  *
  * 默认 @Ignore：它只负责打印、不做断言，放进攻防性单测没有意义；
  * 改了 SecondBacktest 的撮合逻辑后，手动跑一次再把输出喂给 Python 侧比对即可。

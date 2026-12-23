@@ -11,8 +11,19 @@ regex = '''(?i)\b(?:[a-z0-9-]+\.)+(?:tencentscf\.com|deno\.net|deno\.dev|workers
 tags = ["relay", "privacy"]
 
 [allowlist]
-description = "Only scan repository sources; allow the scanner config itself and the official wrapper binary."
+description = "Allow scanner config, official wrapper binary and documented test-only placeholder values."
 paths = [
   '''^\.gitleaks\.toml$''',
   '''^gradle/wrapper/gradle-wrapper\.jar$''',
+  # 示例环境变量文件，所有敏感项为空，仅保留变量名
+  '''^deploy/\.env\.example$''',
+]
+regexes = [
+  # relay 单元测试里的固定占位 token（仅用于本地随机端口测试）
+  '''test-admin-token-0123456789abcdef''',
+  # 文档/示例中的保留域名与占位环境变量名
+  '''replace-with-a-long-random-(?:cs|admin)-token''',
+  '''(?:relay\.example\.(?:com|test)|relay\.invalid)''',
+  # RFC 6455 标准示例 Sec-WebSocket-Key，仅用于协议测试
+  '''dGhlIHNhbXBsZSBub25jZQ==''',
 ]
