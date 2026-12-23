@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 基准 chip 图标：三根渐高的柱子（绿），对应参考图「📊」位置的自绘图标 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="11dp"
+    android:height="11dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <path
+        android:pathData="M3,14.5 L7.4,14.5 L7.4,21 L3,21 Z"
+        android:fillColor="#3FA96A" />
+    <path
+        android:pathData="M9.8,9.5 L14.2,9.5 L14.2,21 L9.8,21 Z"
+        android:fillColor="#46B273" />
+    <path
+        android:pathData="M16.6,4 L21,4 L21,21 L16.6,21 Z"
+        android:fillColor="#57C184" />
+</vector>

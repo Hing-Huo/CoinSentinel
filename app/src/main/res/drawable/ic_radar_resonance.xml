@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 双升浪：价格与持仓同向 -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M3.5,19 L9.5,12.5 L12.5,15.5 L19.5,7.5"
+        android:strokeColor="#F0D49B"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.1" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M5.5,21 L11,15.5 L14,18.5 L21,11"
+        android:strokeColor="#C9A56C"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.7" />
+    <!-- 共振节点 -->
+    <path
+        android:fillColor="#E2BE7A"
+        android:pathData="M19.5,3.2 L21.2,6.4 L24,6.8 L22,9.2 L22.5,12 L19.5,10.5 L16.5,12 L17,9.2 L15,6.8 L17.8,6.4 Z" />
+</vector>

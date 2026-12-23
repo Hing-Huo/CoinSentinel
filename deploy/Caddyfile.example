@@ -1,0 +1,12 @@
+# 示例：把 relay 反代到 127.0.0.1:9000，并把真实来源 IP 传给限流逻辑。
+# 将 relay.example.com 替换为你自己的域名；Caddy 会自动申请 TLS 证书。
+#
+# 安全提示：
+# - header_up X-Real-IP 会覆盖客户端自带的同名头；relay 侧仍需设置 TRUST_PROXY=1 才会信任它。
+#   直连 relay 时不要开启 TRUST_PROXY，否则客户端可伪造 X-Real-IP 绕过限流。
+relay.example.com {
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:9000 {
+        header_up X-Real-IP {remote_host}
+    }
+}

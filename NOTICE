@@ -1,0 +1,31 @@
+CoinSentinel
+Copyright 2026 CoinSentinel contributors
+
+This product includes software developed by third parties.
+Full license texts and notices are collected in THIRD_PARTY_NOTICES.md.
+
+Runtime components distributed in the APK:
+
+- AndroidX AppCompat, Core KTX, RecyclerView, Activity, Fragment, Lifecycle,
+  Annotation and related AndroidX libraries — Apache License 2.0
+- OkHttp — Apache License 2.0
+- Okio — Apache License 2.0
+- Kotlin standard library — Apache License 2.0
+- kotlinx.coroutines (core / android) — Apache License 2.0
+
+Build-time and test-only components (not distributed in release APKs):
+
+- Gradle Wrapper — Apache License 2.0
+- JUnit 4 — Eclipse Public License 1.0
+- Hamcrest — BSD 3-Clause License
+- org.json — JSON License (used only as a unit-test implementation)
+- Robolectric — MIT License
+
+Data and network services:
+
+- Market data is provided by public exchange APIs (Binance, Gate.io, OKX,
+  KuCoin, MEXC) and the alternative.me Fear & Greed Index. This project is not
+  affiliated with or endorsed by any of these providers. See
+  docs/DATA_PROVENANCE.md for the bundled sample datasets.
+
+This product is licensed under the Apache License 2.0 (see LICENSE).

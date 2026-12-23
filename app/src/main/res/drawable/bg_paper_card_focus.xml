@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  焦点行情卡（参考图第一张卡：暖金描边 + 整体亮一档）
+
+  参考图里第一张卡比其余卡多一圈很细的金边、填充也略亮，
+  用来提示「这张卡现在最该看」。币哨里的对应语义是**当前最该盯的币种**：
+  波动分位最高的那张卡获得这个状态（见 MarketAdapter.focusSymbol）。
+
+  与 bg_paper_card 的差别只有两处：三段填充各亮 1~2 档、描边换成暖金，
+  圆角保持一致，切换状态时形状不会跳。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:type="linear"
+        android:angle="315"
+        android:startColor="@color/paper_card_top_on"
+        android:centerColor="@color/paper_card_mid_on"
+        android:endColor="@color/paper_card_bottom_on" />
+    <corners android:radius="@dimen/paper_radius" />
+    <stroke
+        android:width="1dp"
+        android:color="@color/paper_border_on" />
+</shape>

@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="7dp"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingStart="15dp"
+    android:paddingEnd="12dp"
+    android:paddingTop="13dp"
+    android:paddingBottom="13dp"
+    android:background="@drawable/bg_card">
+
+    <View
+        android:id="@+id/vDot"
+        android:layout_width="6dp"
+        android:layout_height="6dp"
+        android:background="@drawable/dot_off" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginStart="11dp"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/tvRuleSymbol"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:text="BTCUSDT"
+                android:textColor="@color/text"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvRuleType"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:paddingStart="7dp"
+                android:paddingEnd="7dp"
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp"
+                android:background="@drawable/bg_chip"
+                android:text="突破"
+                android:textColor="@color/gold"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <!-- 描述与「上次触发」合并成同一行：它们是同一类补充信息，
+             分成两行会让每条规则多占一行，十几条规则就多出一屏。
+
+             描述仍允许 2 行：附加条件 + 生效时段 + 联动条件叠起来会很长，
+             压到 1 行会把关键信息截掉（「距 24h 高点 ≤ 1%」这类主条件在前面，
+             但「20–8 点生效」被截掉会让人以为规则全天生效）。
+             状态文字靠颜色区分（见 RuleAdapter），不靠位置。 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/tvRuleDesc"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:text="价格 ≥ 0"
+                android:textColor="@color/text_dim"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tvRuleLast"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:text="尚未触发"
+                android:textColor="@color/text_faint"
+                android:textSize="11sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <androidx.appcompat.widget.SwitchCompat
+        android:id="@+id/swRule"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp" />
+
+</LinearLayout>

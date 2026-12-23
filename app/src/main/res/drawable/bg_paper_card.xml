@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  行情卡背景（深色 · 参考图）
+
+  - 底：斜向线性渐变 #262524 → #1D1C1B → #18181A（左上偏亮、右下压深，
+    参考图卡片不是平涂灰，有一道非常轻的「斜光」；angle=315 即左上到右下），
+    色值取自对参考图卡片填充的实测采样，中性偏暖、不带蓝；
+  - 描边：1dp @color/paper_border（#2F2C28），只用来立边界，不抢视觉；
+  - 圆角：@dimen/paper_radius（11dp），对齐参考图卡片量得的圆角。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:type="linear"
+        android:angle="315"
+        android:startColor="@color/paper_card_top"
+        android:centerColor="@color/paper_card_mid"
+        android:endColor="@color/paper_card_bottom" />
+    <corners android:radius="@dimen/paper_radius" />
+    <stroke
+        android:width="1dp"
+        android:color="@color/paper_border" />
+</shape>

@@ -1,0 +1,28 @@
+services:
+  relay:
+    build: ../relay
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: 9000
+      CS_TOKEN: ${CS_TOKEN:-}
+      RATE_PER_MIN: ${RATE_PER_MIN:-120}
+      UPSTREAM_TIMEOUT_MS: ${UPSTREAM_TIMEOUT_MS:-8000}
+      # 仅在反向代理之后设为 1；未列 TRUSTED_PROXY_IPS 时只信任内网/回环对端
+      TRUST_PROXY: ${TRUST_PROXY:-0}
+      TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:-}
+      ALLOWED_WS_ORIGINS: ${ALLOWED_WS_ORIGINS:-}
+      MAX_WS_CONNECTIONS: ${MAX_WS_CONNECTIONS:-200}
+      MAX_WS_PER_IP: ${MAX_WS_PER_IP:-8}
+      MAX_UPSTREAM_BYTES: ${MAX_UPSTREAM_BYTES:-1048576}
+      MAX_INFLIGHT_UPSTREAM: ${MAX_INFLIGHT_UPSTREAM:-32}
+    ports:
+      - "127.0.0.1:9000:9000"
+    # 参考中继为无状态只读服务，容器根文件系统只读
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 128
+    mem_limit: 512m

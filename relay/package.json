@@ -1,0 +1,15 @@
+{
+  "name": "coinsentinel-reference-relay",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Minimal read-only relay for CoinSentinel self-hosted builds",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "Apache-2.0"
+}

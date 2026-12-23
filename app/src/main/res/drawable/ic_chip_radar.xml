@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 背离雷达 chip 图标：与雷达页新视觉一致的扫描环 + 指针 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="12dp"
+    android:height="12dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M12,3 A9,9 0 0 1 21,12"
+        android:strokeColor="#E2BE7A"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.2" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M12,8 A4,4 0 0 1 16,12"
+        android:strokeColor="#C9A56C"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.8" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M12,12 L18,6"
+        android:strokeColor="#F0D49B"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.2" />
+    <path
+        android:fillColor="#F0D49B"
+        android:pathData="M12,10 A2,2 0 1 1 11.99,10 Z" />
+</vector>

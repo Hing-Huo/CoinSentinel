@@ -1,0 +1,63 @@
+# 构建产物
+build/
+app/build/
+.gradle/
+.kotlin/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+dist/
+screenshots/
+
+# 本机配置
+local.properties
+.build-env/
+.tmpdb/
+
+# 安全扫描工具状态（本机生成，绝不入库）
+.code-security/
+
+# 中继运行时数据
+relay/data/
+deploy/data/
+
+# 密钥与凭证（绝不入库）
+keystore/
+*.jks
+*.keystore
+*.pem
+*.key
+*.p12
+*.pfx
+*.bks
+*.b64
+key.properties
+signing.properties
+.env
+.env.*
+!.env.example
+
+# IDE / 系统
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# 日志与临时文件
+*.log
+*.hprof
+captures/
+*.db
+*.sqlite
+.[a-z0-9]*.png
+.[a-z0-9]*.xml
+/ui*.xml
+
+# Node
+node_modules/
+__pycache__/
+*.pyc
+venv/
