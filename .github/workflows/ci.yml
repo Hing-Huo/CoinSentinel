@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Secret scan (full history)
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  test:
+    needs: secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+      - name: Ensure Android SDK packages
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            for candidate in \
+              "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+              "$SDK_ROOT/cmdline-tools/bin/sdkmanager" \
+              "$SDK_ROOT/tools/bin/sdkmanager"; do
+              if [ -x "$candidate" ]; then SDKMANAGER="$candidate"; break; fi
+            done
+          fi
+          [ -n "$SDKMANAGER" ] && [ -x "$SDKMANAGER" ] || { echo "sdkmanager not found"; exit 1; }
+          # sdkmanager may exit after accepting licenses; ignore SIGPIPE from yes
+          set +o pipefail
+          yes | "$SDKMANAGER" "platforms;android-33" "build-tools;34.0.0" >/dev/null
+      - name: Relay tests (announcements/security)
+        run: cd relay && npm test
+      - name: Preset consistency (assets == rules)
+        run: cmp rules/coinsentinel-preset.json app/src/main/assets/coinsentinel-preset.json
+      - name: Unit tests (selfhosted)
+        run: ./gradlew :app:testSelfhostedDebugUnitTest --no-daemon
+      - name: Unit tests (cloud, placeholder relay)
+        run: ./gradlew :app:testCloudDebugUnitTest -PCS_CLOUD_RELAY_BASE=https://relay.invalid --no-daemon
+      - name: Android lint
+        run: ./gradlew :app:lintSelfhostedDebug --no-daemon
+      - name: Build selfhosted debug
+        run: ./gradlew :app:assembleSelfhostedDebug --no-daemon
+      - name: Build cloud debug with placeholder relay
+        run: ./gradlew :app:assembleCloudDebug -PCS_CLOUD_RELAY_BASE=https://relay.invalid --no-daemon
