@@ -21,6 +21,12 @@ keystore/
 *.keystore
 *.pem
 *.key
+*.p12
+*.pfx
+*.bks
+*.b64
+key.properties
+signing.properties
 .env
 .env.*
 !.env.example

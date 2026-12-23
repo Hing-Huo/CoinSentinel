@@ -67,14 +67,14 @@ class SecretGuardTest {
     }
 
     @Test
-    fun `加密失败不写盘也不落明文`() {
+    fun `加密失败时不落新明文且保留旧密文`() {
         val g = SecretGuard()
         g.load("tgToken", "enc1:OLD", okDecrypt)
         g.syncFrom("tgToken", "NEWTOKEN")
 
         val failEncrypt: (String) -> String? = { null }
         val out = g.persist("tgToken", failEncrypt)
-        assertNull("加密失败必须返回 null（不要写这个字段）", out)
+        assertEquals("加密失败必须写回旧密文，不能丢字段或写新明文", "enc1:OLD", out)
     }
 
     @Test
@@ -84,8 +84,16 @@ class SecretGuardTest {
         g.syncFrom("tgToken", "NEWTOKEN")
 
         val failEncrypt: (String) -> String? = { null }
-        // 磁盘上已有旧密文，persist 返回 null → 调用方保留旧值
-        assertNull(g.persist("tgToken", failEncrypt))
+        // Store.saveConfig 是整份 JSON 覆盖，persist 必须返回旧密文而不是 null
+        assertEquals("enc1:OLD", g.persist("tgToken", failEncrypt))
+    }
+
+    @Test
+    fun `首次加密失败且没有旧值时不写新明文`() {
+        val g = SecretGuard()
+        g.load("tgToken", "", okDecrypt)
+        g.syncFrom("tgToken", "NEWTOKEN")
+        assertEquals("", g.persist("tgToken") { null })
     }
 
     @Test
@@ -130,6 +138,18 @@ class SecretGuardTest {
         g.load("tgToken", "PLAINTOKEN", okDecrypt)
         assertEquals("PLAINTOKEN", g.value("tgToken"))
         assertFalse(g.isBroken("tgToken"))
+    }
+
+    @Test
+    fun `旧版明文被标记后下一次保存会重新加密`() {
+        val g = SecretGuard()
+        g.load("tgToken", "PLAINTOKEN", okDecrypt)
+        g.markNeedsReencrypt("tgToken")
+        assertEquals("enc1:PLAINTOKEN", g.persist("tgToken", okEncrypt))
+        assertEquals("enc1:PLAINTOKEN", g.persist("tgToken", okEncrypt))
+        g.load("ppToken", "", okDecrypt)
+        g.markNeedsReencrypt("ppToken")
+        assertEquals("", g.persist("ppToken") { null })
     }
 
     @Test

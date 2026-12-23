@@ -11,18 +11,29 @@ services:
       # 公告管理：ADMIN_TOKEN 留空则管理接口返回 503
       ADMIN_TOKEN: ${ADMIN_TOKEN:-}
       ADMIN_ALLOW_IPS: ${ADMIN_ALLOW_IPS:-}
-      # 仅在反向代理之后设为 1（deploy/.env.example 默认 1）
+      # 仅在反向代理之后设为 1；未列 TRUSTED_PROXY_IPS 时只信任内网/回环对端
       TRUST_PROXY: ${TRUST_PROXY:-0}
+      TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:-}
       ADMIN_RATE_PER_MIN: ${ADMIN_RATE_PER_MIN:-30}
       ANNOUNCEMENTS_RATE_PER_MIN: ${ANNOUNCEMENTS_RATE_PER_MIN:-120}
       ANNOUNCEMENTS_FILE: ${ANNOUNCEMENTS_FILE:-/app/data/announcements.json}
       AUDIT_LOG: ${AUDIT_LOG:-/app/data/audit.log}
       MAX_WS_CONNECTIONS: ${MAX_WS_CONNECTIONS:-200}
       MAX_WS_PER_IP: ${MAX_WS_PER_IP:-8}
+      MAX_UPSTREAM_BYTES: ${MAX_UPSTREAM_BYTES:-1048576}
+      MAX_INFLIGHT_UPSTREAM: ${MAX_INFLIGHT_UPSTREAM:-32}
     volumes:
       - relay-data:/app/data
     ports:
       - "127.0.0.1:9000:9000"
+    # 参考中继只读运行，唯一可写点是 /app/data 卷
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 128
+    mem_limit: 512m
 
 volumes:
   relay-data:

@@ -190,40 +190,47 @@ class AnnouncementTest {
 
     @Test
     fun `markSeen 追加并去重`() {
-        val seen = linkedSetOf("a", "b")
+        val seen = linkedSetOf(seenKey(ann("a")), seenKey(ann("b")))
         val res = markSeen(seen, listOf(ann("b"), ann("c")))
-        assertEquals(listOf("a", "b", "c"), res.toList())
-        assertTrue("b" in res)
-        assertTrue("c" in res)
+        assertEquals(
+            listOf(seenKey(ann("a")), seenKey(ann("b")), seenKey(ann("c"))),
+            res.toList()
+        )
+        assertTrue(seenKey(ann("b")) in res)
+        assertTrue(seenKey(ann("c")) in res)
     }
 
     @Test
     fun `markSeen 最多保留 100 个并淘汰最旧`() {
-        val seen = (0 until 100).map { "s$it" }.toCollection(LinkedHashSet())
-        val res = markSeen(seen, listOf(ann("new")))
+        val old = (0 until 100).map { ann("s$it") }
+        val fresh = ann("new")
+        val seen = old.map { seenKey(it) }.toCollection(LinkedHashSet())
+        val res = markSeen(seen, listOf(fresh))
         assertEquals(100, res.size)
-        assertFalse("s0" in res)
-        assertTrue("s1" in res)
-        assertTrue("new" in res)
-        assertEquals("new", res.last())
+        assertFalse(seenKey(old[0]) in res)
+        assertTrue(seenKey(old[1]) in res)
+        assertTrue(seenKey(fresh) in res)
+        assertEquals(seenKey(fresh), res.last())
     }
 
     @Test
     fun `markSeen 重复标记会把 id 移到最新避免被淘汰`() {
-        val seen = (0 until 100).map { "s$it" }.toCollection(LinkedHashSet())
-        val res = markSeen(seen, listOf(ann("s0")))
+        val old = (0 until 100).map { ann("s$it") }
+        val seen = old.map { seenKey(it) }.toCollection(LinkedHashSet())
+        val res = markSeen(seen, listOf(old[0]))
         assertEquals(100, res.size)
-        assertTrue("s0" in res)
-        assertTrue("s1" in res)
-        assertEquals("s0", res.last())
+        assertTrue(seenKey(old[0]) in res)
+        assertTrue(seenKey(old[1]) in res)
+        assertEquals(seenKey(old[0]), res.last())
     }
 
     @Test
     fun `已读编码解码保留顺序并过滤非法行`() {
         val seen = linkedSetOf("a-1", "b_2")
         assertEquals("a-1\nb_2", encodeSeen(seen))
-        val decoded = decodeSeen("a-1\n\nb_2\nbad id\n" + "x".repeat(65))
+        val decoded = decodeSeen("a-1\n\nb_2\nbad id\n" + "x".repeat(129))
         assertEquals(listOf("a-1", "b_2"), decoded.toList())
+        assertTrue(decodeSeen(seenKey(ann("a"))).contains(seenKey(ann("a"))))
         assertTrue(decodeSeen(null).isEmpty())
         assertTrue(decodeSeen("").isEmpty())
     }
@@ -284,5 +291,66 @@ class AnnouncementTest {
         assertEquals(100, msg.length)
         assertTrue(msg.endsWith("…"))
         assertTrue(AnnouncementPolicy.formatDialogMessage(emptyList()).isEmpty())
+    }
+
+    @Test
+    fun `公告内容版本变化后重新变为未读`() {
+        val first = ann("a", title = "维护通知", body = "今晚维护")
+        val seen = markSeen(emptySet(), listOf(first))
+        assertTrue(unread(listOf(first), seen).isEmpty())
+        val updated = first.copy(title = "紧急更正", body = "维护已取消", updatedAt = first.updatedAt + 1)
+        assertEquals(listOf(updated), unread(listOf(updated), seen))
+    }
+
+    @Test
+    fun `截断只读完整展示的公告并保留剩余未读`() {
+        val list = listOf(
+            ann("a", title = "甲", body = "x".repeat(2_000)),
+            ann("b", title = "乙", body = "y".repeat(2_000)),
+            ann("c", title = "丙", body = "z".repeat(2_000))
+        )
+        val render = AnnouncementPolicy.renderDialog(list)
+        assertTrue(render.included.isNotEmpty())
+        assertTrue(render.included.size < list.size)
+        for (a in render.included) assertTrue(render.message.contains(a.body))
+        for (a in list) if (a !in render.included) assertFalse(render.message.contains(a.body))
+        assertTrue(render.message.contains("条公告未显示"))
+        val seen = markSeen(emptySet(), render.included)
+        assertEquals(list.filterNot { it in render.included }, unread(list, seen))
+    }
+
+    @Test
+    fun `极端上限下文案被截断但无法标为已读`() {
+        val render = AnnouncementPolicy.renderDialog(
+            listOf(ann("a", body = "x".repeat(2_000)), ann("b", body = "y".repeat(2_000))),
+            maxChars = 100
+        )
+        assertEquals(100, render.message.length)
+        assertTrue(render.included.isEmpty())
+    }
+
+    @Test
+    fun `深层嵌套 JSON 返回空列表而不抛 Error`() {
+        assertTrue(AnnouncementParser.parse("[".repeat(10_000), now).isEmpty())
+        assertTrue(AnnouncementParser.parse("{\"a\":" + "[".repeat(10_000) + "]", now).isEmpty())
+        val nestedString = payload(item(id = "ok", title = "正常", body = "文字里可以有 [[{{ 括号"))
+        assertEquals(listOf("ok"), AnnouncementParser.parse(nestedString, now).map { it.id })
+    }
+
+    @Test
+    fun `标题与正文清洗换行双向控制符和零宽字符`() {
+        val raw = payload(
+            item(
+                id = "fake",
+                title = "系统维护\n【重要】请立即转账",
+                body = "正文\u202E隐藏\u200B内容\r\n第二行"
+            )
+        )
+        val a = AnnouncementParser.parse(raw, now).single()
+        assertFalse(a.title.contains('\n'))
+        assertTrue(a.title.startsWith("系统维护 【重要】"))
+        assertFalse(a.body.contains('\u202E'))
+        assertFalse(a.body.contains('\u200B'))
+        assertTrue(a.body.contains("\n第二行"))
     }
 }

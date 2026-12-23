@@ -80,17 +80,25 @@ object HistoryExport {
      */
     private fun cell(raw: String): String {
         if (raw.isEmpty()) return ""
-        // 公式注入防护：Excel/WPS 会把 = + - @ 开头的单元格当公式执行。
-        // 当前字段都是本地生成的，但导出的 CSV 会被用户拿去在各种软件里打开，
-        // 加个前导单引号成本极低。
-        val safe = if (raw[0] == '=' || raw[0] == '+' || raw[0] == '-' || raw[0] == '@') {
-            "'" + raw
-        } else {
-            raw
-        }
+        val safe = csvTextGuard(raw)
         val needQuote = safe.any { it == ',' || it == '"' || it == '\n' || it == '\r' } ||
             safe.first().isWhitespace() || safe.last().isWhitespace()
         if (!needQuote) return safe
         return '"' + safe.replace("\"", "\"\"") + '"'
+    }
+
+    /**
+     * 公式注入防护（所有文本型 CSV 单元格共用）。
+     *
+     * Excel/WPS 会执行 = + - @ 开头的单元格；前置 TAB/CR/控制字符、BOM 或若干空白也可能
+     * 被忽略后仍按公式解析。因此按第一个“有效字符”判定，命中就在最前面加单引号。
+     * 数值列不经过这里，保持可排序/求和。
+     */
+    internal fun csvTextGuard(raw: String): String {
+        if (raw.isEmpty()) return raw
+        val head = raw.firstOrNull {
+            !it.isWhitespace() && !it.isISOControl() && it != '\uFEFF'
+        } ?: return raw
+        return if (head == '=' || head == '+' || head == '-' || head == '@') "'$raw" else raw
     }
 }

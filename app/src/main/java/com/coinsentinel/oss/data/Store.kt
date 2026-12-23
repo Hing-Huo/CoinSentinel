@@ -231,7 +231,7 @@ object Store {
         //
         // 这里把它提到 try 之外，内部自己兜异常（decrypt 抛异常也当解密失败处理），
         // 效果等价于 try/finally：无论 JSONObject 成功还是抛异常，凭证都照常装载。
-        loadSecrets(cfgRaw)
+        val legacySecrets = loadSecrets(cfgRaw)
 
         if (!cfgRaw.isNullOrEmpty()) {
             try {
@@ -314,8 +314,8 @@ object Store {
                     config.sourceSplitMigrated = true
                     migrated = true
                 }
-                if (migrated) saveConfig()
-                if (healConfig() && !migrated) saveConfig()
+                if (migrated || legacySecrets) saveConfig()
+                if (healConfig() && !migrated && !legacySecrets) saveConfig()
             } catch (e: Exception) {
                 // 配置 JSON 解析失败：内存里现在还是默认值（AppConfig()），
                 // 而磁盘上那串数据还在。旧实现直接 ignore，
@@ -400,10 +400,11 @@ object Store {
      * 读不出来再用正则从原始串里捞。这是 P0「凭证被永久清空」的第一道闸：
      * 只要 load 跑过，[SecretGuard.syncFrom] 就不会把「没读到」当成「用户清空」。
      */
-    private fun loadSecrets(cfgRaw: String?) {
+    private fun loadSecrets(cfgRaw: String?): Boolean {
         var tgToken = ""
         var tgChatId = ""
         var ppToken = ""
+        var legacyPlain = false
         if (!cfgRaw.isNullOrEmpty()) {
             try {
                 val o = JSONObject(cfgRaw)
@@ -428,11 +429,25 @@ object Store {
             secrets.load(F_TG_TOKEN, tgToken) { CryptoBox.decryptOrNull(it) }
             secrets.load(F_TG_CHAT, tgChatId) { CryptoBox.decryptOrNull(it) }
             secrets.load(F_PP_TOKEN, ppToken) { CryptoBox.decryptOrNull(it) }
+            // 旧版明文凭证不能一直原样躺着：标记重加密，下一次成功解析后立即落盘迁移。
+            if (tgToken.isNotEmpty() && !CryptoBox.isEncrypted(tgToken)) {
+                secrets.markNeedsReencrypt(F_TG_TOKEN)
+                legacyPlain = true
+            }
+            if (tgChatId.isNotEmpty() && !CryptoBox.isEncrypted(tgChatId)) {
+                secrets.markNeedsReencrypt(F_TG_CHAT)
+                legacyPlain = true
+            }
+            if (ppToken.isNotEmpty() && !CryptoBox.isEncrypted(ppToken)) {
+                secrets.markNeedsReencrypt(F_PP_TOKEN)
+                legacyPlain = true
+            }
         } catch (e: Exception) {
             // 理论上到不了这里（decrypt 抛异常已在 SecretGuard.load 内部按「解不开」处理）。
             // 即便到了也不向上抛：未装载状态下 persist 只会原样写回磁盘值，不会清空。
             android.util.Log.w("Store", "secrets load failed, disk cipher will be kept", e)
         }
+        return legacyPlain
     }
 
     /**

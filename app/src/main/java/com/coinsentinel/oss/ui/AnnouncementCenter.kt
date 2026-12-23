@@ -24,7 +24,8 @@ import com.coinsentinel.oss.net.AnnouncementApi
  */
 object AnnouncementCenter {
     private const val PREF_NAME = "announcements"
-    private const val KEY_SEEN = "seen_ids"
+    // v2：值是带内容版本的 seenKey；旧 seen_ids 不再读取（升级后最多重显一次未过期公告）。
+    private const val KEY_SEEN = "seen_keys_v2"
     private const val CHECK_INTERVAL_MS = 10 * 60 * 1000L
 
     private val main = Handler(Looper.getMainLooper())
@@ -84,16 +85,18 @@ object AnnouncementCenter {
             return
         }
 
-        val shown = pending.take(AnnouncementPolicy.MAX_SHOWN)
-        val message = AnnouncementPolicy.formatDialogMessage(pending)
+        val render = AnnouncementPolicy.renderDialog(pending)
+        val message = render.message
         if (message.isEmpty()) return
 
+        var confirmed = false
         val dialog = AlertDialog.Builder(act, R.style.DialogTheme)
-            .setTitle("公告")
+            .setTitle("公告 · ${RelayConfig.displayName()}")
             .setMessage(message)
             .setPositiveButton("知道了") { d, _ ->
                 // 只在用户明确点「知道了」时标记本批已读；Activity 销毁兜底 dismiss 不记已读
-                writeSeen(appCtx, markSeen(readSeen(appCtx), shown))
+                confirmed = true
+                writeSeen(appCtx, markSeen(readSeen(appCtx), render.included))
                 d.dismiss()
             }
             .setCancelable(false)
@@ -103,6 +106,8 @@ object AnnouncementCenter {
         dialog.setOnDismissListener {
             if (currentDialog === dialog) currentDialog = null
             showing = false
+            // 生命周期兜底关闭不是用户确认：释放节流，下次回到前台允许立即重显。
+            if (!confirmed) resetCheck()
         }
         currentDialog = dialog
         showing = true

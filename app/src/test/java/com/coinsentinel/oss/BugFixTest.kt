@@ -127,13 +127,13 @@ class BugFixTest {
     @Test
     fun `完整地址保留路径并去掉尾部斜杠`() {
         assertEquals("https://relay.example.com/api/v1", RelayUrl.normalize("https://relay.example.com/api/v1/"))
-        assertEquals("http://relay.example.com", RelayUrl.normalize("http://relay.example.com/"))
+        assertEquals("", RelayUrl.normalize("http://relay.example.com/"))
     }
 
     @Test
     fun `端口不是默认值时要保留`() {
         assertEquals("https://relay.example.com:8443", RelayUrl.normalize("relay.example.com:8443"))
-        assertEquals("http://relay.example.com", RelayUrl.normalize("http://relay.example.com:80"))
+        assertEquals("", RelayUrl.normalize("http://relay.example.com:80"))
     }
 
     @Test
@@ -177,11 +177,8 @@ class BugFixTest {
     }
 
     @Test
-    fun `带 userinfo 的中继地址保留凭证`() {
-        assertEquals(
-            "https://user:pass@relay.example.com",
-            RelayUrl.normalize("https://user:pass@relay.example.com/")
-        )
+    fun `带 userinfo 的中继地址被拒绝`() {
+        assertEquals("", RelayUrl.normalize("https://user:pass@relay.example.com/"))
     }
 
     @Test

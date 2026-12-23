@@ -37,10 +37,10 @@
 
 所有 `/admin/*` 接口必须满足：
 
-- 服务器设置 `ADMIN_TOKEN` 后才启用；未设置时统一返回 `503`，不暴露内部细节。
+- 服务器设置 `ADMIN_TOKEN` 后才启用；未设置时统一返回 `503`，不暴露内部细节。`ADMIN_TOKEN` 必须至少 32 字节、不得是示例占位值且不得与 `CS_TOKEN` 相同，否则服务启动失败（fail-closed）。
 - 请求头 `Authorization: Bearer <ADMIN_TOKEN>`（或 `X-Admin-Token`），使用常量时间比较。
 - 可选 `ADMIN_ALLOW_IPS` 逗号分隔白名单；设置后非白名单 IP 返回 `403`。
-- 仅当 `TRUST_PROXY=1` 时才信任反向代理写入的 `X-Real-IP`；默认 `0` 使用 socket 地址，防止伪造头绕过限流/IP 白名单。
+- 仅当 `TRUST_PROXY=1` 且 socket 对端属于 `TRUSTED_PROXY_IPS`（未设置时只信任内网/回环地址）时才信任单个合法的 `X-Real-IP`；默认 `0` 使用 socket 地址，伪造头或逗号拼接头会被忽略。IPv6 限流按 `/64` 聚合。
 - 管理接口单独限流（默认 30 次/分钟/IP）。
 - 请求体最大 16KB；必须是 `application/json`；拒绝数组/非对象/多余巨型字段。
 - 审计日志记录时间、IP、动作、公告 id、结果；绝不记录 token。
@@ -88,7 +88,7 @@
 - 管理接口同时支持根路径 `/admin/announcements` 与 `<CS_TOKEN>/admin/announcements`；公开接口位于 `<base>/announcements`（即 `CS_TOKEN` 前缀之下）。
 - 状态码：未配置 `ADMIN_TOKEN` → `503`；鉴权失败 → `401`；IP 不在白名单 → `403`；限流 → `429`（带 `Retry-After`）；`Content-Type` 非 `application/json` → `415`；请求体超过 16KB → `413` 并关闭连接；JSON 非法/字段校验失败 → `400`；删除不存在 → `404`；未知管理路径 → `404`；不支持的方法 → `405`。
 - 请求体解析拒绝未知字段、数组、`null` 与非对象；`title`/`body` 去除首尾空白后校验长度，拒绝控制字符（允许 `\n`）；`expiresAt` 必须为 `0` 或大于当前时间的整数毫秒时间戳。
-- 限流分为三个独立桶：普通接口（`RATE_PER_MIN`，默认 120/min/IP）、公开公告（`ANNOUNCEMENTS_RATE_PER_MIN`，默认 120/min/IP）、管理接口（`ADMIN_RATE_PER_MIN`，默认 30/min/IP）。来源 IP 仅在 `TRUST_PROXY=1` 时取 `X-Real-IP`（需为合法 IP 字面量），否则取 socket 地址；伪造请求头无法绕过限流或白名单。
+- 限流分为三个独立桶：普通接口（`RATE_PER_MIN`，默认 120/min/IP）、公开公告（`ANNOUNCEMENTS_RATE_PER_MIN`，默认 120/min/IP）、管理接口（`ADMIN_RATE_PER_MIN`，默认 30/min/IP）。来源 IP 仅在 `TRUST_PROXY=1` 且对端可信时取单个合法 `X-Real-IP`，否则取 socket 地址；IPv6 按 `/64` 聚合，桶表有硬上限（满时拒绝新键）以防内存耗尽。伪造请求头无法绕过限流或白名单。
 - 鉴权使用 `SHA-256` 摘要后的 `crypto.timingSafeEqual` 比较，长度不同也不会提前返回。
 - 持久化文件格式为 `{ "version": 1, "announcements": [...] }`；写入先落同目录临时文件再 `rename`，目录 `0700`、文件 `0600`（Windows 上权限位为尽力而为）。读取时逐项校验结构，损坏或非法项被丢弃并记录不含路径/堆栈的日志。
 - 审计日志为 JSON Lines：`{"ts":"ISO 时间","ip":"...","action":"create|update|delete|list|admin|publish","id":"...","result":"ok|unauthorized|forbidden_ip|rate_limited|rejected|not_found|..."}`；写入 `AUDIT_LOG` 文件（超过 1MB 轮转到 `.1`），未配置时写 stderr；绝不记录 token、Authorization 头、堆栈或内部路径。
@@ -110,7 +110,8 @@
 - 中继必须放在 HTTPS 反向代理后，只监听 `127.0.0.1`。
 - `ADMIN_TOKEN` 使用至少 32 字节随机值；`CS_TOKEN` 与 `ADMIN_TOKEN` 必须不同。
 - 管理接口尽量只允许运维 IP 或通过 SSH 隧道访问；不要把 token 写进前端/APK/仓库。
-- 反向代理设置 `X-Real-IP`，服务端设置 `TRUST_PROXY=1`；直连场景不要开 `TRUST_PROXY`。
+- 反向代理**覆盖** `X-Real-IP`，服务端设置 `TRUST_PROXY=1`；代理在公网 IP 时配置 `TRUSTED_PROXY_IPS`。直连场景不要开 `TRUST_PROXY`，不要把 relay 端口暴露公网。
 - 定期备份 `announcements.json`；升级/重启后验证 `GET /announcements`。
 - 监控 4xx/5xx/429 与审计日志；异常增长时先收紧 `RATE_PER_MIN` / `ADMIN_RATE_PER_MIN` 或封禁 IP。
 - 行情 WebSocket 透传有全局/单 IP 并发上限（`MAX_WS_CONNECTIONS` / `MAX_WS_PER_IP`），防止连接耗尽。
+- `MAX_UPSTREAM_BYTES`（默认 1 MiB）与 `MAX_INFLIGHT_UPSTREAM`（默认 32）限制上游响应大小/全局在途请求；`/fapi/batch` 兼容逗号分隔与 JSON 数组 symbols，24hr 全量接口与 `exchangeInfo` 不再转发。

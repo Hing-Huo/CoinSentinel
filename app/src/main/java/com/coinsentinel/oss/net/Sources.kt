@@ -68,7 +68,8 @@ object Sources {
         }
         val price = o?.optString("lastPrice")?.toDoubleOrNull()
         if (o == null || price == null || price <= 0) null else Ticker(
-            o.optString("symbol", s), price,
+            // 始终使用请求时的 symbol，不信任响应体里的任意字符串（坏中继可借此污染历史/CSV）
+            s, price,
             o.optString("priceChangePercent", "0").toDoubleOrNull() ?: 0.0,
             o.optString("highPrice", "0").toDoubleOrNull() ?: 0.0,
             o.optString("lowPrice", "0").toDoubleOrNull() ?: 0.0,
@@ -264,6 +265,18 @@ object Sources {
             }
         } catch (e: Exception) {
             // 批量解析失败返回已有部分（可能为空，由调用方降级逐币）
+        }
+        return out
+    }
+
+    /** 只保留本轮请求过的币种，并把大小写规范回请求时的写法；未知/重复条目丢弃。 */
+    fun onlyRequested(parsed: List<Ticker>, requested: List<String>): List<Ticker> {
+        if (requested.isEmpty()) return emptyList()
+        val wanted = requested.associateBy { it.uppercase() }
+        val out = ArrayList<Ticker>(parsed.size)
+        for (t in parsed) {
+            val original = wanted[t.symbol.uppercase()] ?: continue
+            out.add(if (t.symbol == original) t else t.copy(symbol = original))
         }
         return out
     }

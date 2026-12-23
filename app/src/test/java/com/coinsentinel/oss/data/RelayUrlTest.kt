@@ -17,8 +17,9 @@ class RelayUrlTest {
     }
 
     @Test
-    fun `保留 http 用于本地调试`() {
-        assertEquals("http://192.168.1.2:8000", RelayUrl.normalize("http://192.168.1.2:8000/"))
+    fun `拒绝明文 http 中继`() {
+        assertEquals("", RelayUrl.normalize("http://192.168.1.2:8000/"))
+        assertEquals("", RelayUrl.normalize("http://relay.example.test/"))
     }
 
     @Test

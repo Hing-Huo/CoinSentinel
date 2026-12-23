@@ -33,7 +33,7 @@
 
 ## 参考中继
 
-`relay/server.js` 是 Node 18+ 单文件只读中继：
+`relay/server.js` 是 Node.js 22+ 单文件只读中继：
 
 - 白名单转发 Binance 公开 REST；
 - `/emotion` 返回恐慌指数数值（30 分钟缓存）；

@@ -174,10 +174,11 @@ object MarketHistoryCore {
 
     /** CSV 单元格转义：逗号 / 引号 / 换行都要包起来 */
     fun csvEscape(s: String): String {
-        if (s.indexOf(',') < 0 && s.indexOf('"') < 0 &&
-            s.indexOf('\n') < 0 && s.indexOf('\r') < 0
-        ) return s
-        return "\"" + s.replace("\"", "\"\"") + "\""
+        val safe = HistoryExport.csvTextGuard(s)
+        if (safe.indexOf(',') < 0 && safe.indexOf('"') < 0 &&
+            safe.indexOf('\n') < 0 && safe.indexOf('\r') < 0
+        ) return safe
+        return "\"" + safe.replace("\"", "\"\"") + "\""
     }
 
     /** 一行 CSV；Double 非有限值写空，避免导出后 Excel 里出现 NaN 字符串 */

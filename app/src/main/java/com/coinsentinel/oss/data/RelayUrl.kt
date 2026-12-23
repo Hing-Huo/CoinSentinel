@@ -5,7 +5,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 /**
  * 中继地址归一化。
  *
- * 用户经常只填 `xxx.example.test`，少了 `https://`。OkHttp 遇到没有 scheme 的 URL
+ * 用户经常只填 `relay.example.com`，少了 `https://`。OkHttp 遇到没有 scheme 的 URL
  * 会直接抛 IllegalArgumentException，结果就是「中继失败」但看不出原因。
  * 这里统一补全并去掉尾部斜杠，所有用到 futuresApi / customApi 的地方都走它。
  *
@@ -45,9 +45,14 @@ object RelayUrl {
 
         // 端口越界、主机为空、畸形转义都由这里挡掉（返回 null 而不是抛）
         val url = withScheme.toHttpUrlOrNull() ?: return ""
+        // 中继地址会随每次行情请求携带路径 token；只允许 HTTPS，避免降级明文/WS 明文。
+        if (!url.isHttps) return ""
         val host = url.host
         if (host.isEmpty()) return ""
         if (!IPV6.matches(host) && !HOST_CHARS.matches(host)) return ""
+        // URL userinfo 既不会被 OkHttp 自动转成 Authorization（实际仍是 401），
+        // 又会进入配置、日志和诊断结果；禁止把凭证塞进地址。
+        if (url.encodedUsername.isNotEmpty() || url.encodedPassword.isNotEmpty()) return ""
 
         val defaultPort = if (url.isHttps) 443 else 80
         val port = if (url.port == defaultPort) "" else ":${url.port}"
@@ -58,19 +63,11 @@ object RelayUrl {
         if (!url.encodedQuery.isNullOrEmpty() || !url.encodedFragment.isNullOrEmpty()) {
             android.util.Log.w(
                 "RelayUrl",
-                "中继地址不支持 query/fragment（会把路径拼进 query），已按未配置处理: $v"
+                "中继地址不支持 query/fragment（会把路径拼进 query），已按未配置处理: ${redact(v)}"
             )
             return ""
         }
-        // userinfo 保留：自建中继常用 https://user:pass@host 鉴权，丢掉就等于 401
-        val userInfo = if (url.encodedUsername.isEmpty()) {
-            ""
-        } else if (url.encodedPassword.isEmpty()) {
-            url.encodedUsername + "@"
-        } else {
-            url.encodedUsername + ":" + url.encodedPassword + "@"
-        }
-        return "${url.scheme}://$userInfo$host$port$path"
+        return "https://$host$port$path"
     }
 
     /**

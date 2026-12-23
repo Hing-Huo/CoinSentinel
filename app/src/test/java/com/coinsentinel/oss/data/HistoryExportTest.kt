@@ -149,4 +149,26 @@ class HistoryExportTest {
         // 表头 + 2 条
         assertEquals(3, body.split("\r\n").count { it.isNotEmpty() })
     }
+
+    @Test
+    fun `CSV 文本公式与控制字符前缀被中和`() {
+        assertEquals("'=1+1", HistoryExport.csvTextGuard("=1+1"))
+        assertEquals("'+1", HistoryExport.csvTextGuard("+1"))
+        assertEquals("'-1", HistoryExport.csvTextGuard("-1"))
+        assertEquals("'@SUM(A1:A2)", HistoryExport.csvTextGuard("@SUM(A1:A2)"))
+        assertEquals("'\t=1+1", HistoryExport.csvTextGuard("\t=1+1"))
+        assertEquals("'\uFEFF =1+1", HistoryExport.csvTextGuard("\uFEFF =1+1"))
+        assertEquals("普通标题", HistoryExport.csvTextGuard("普通标题"))
+        assertEquals("2026-12-23", HistoryExport.csvTextGuard("2026-12-23"))
+    }
+
+    @Test
+    fun `恶意币种或标题导出的公式被加上文本前缀`() {
+        val csv = HistoryExport.csv(
+            listOf(rec(symbol = "=HYPERLINK(\"http://evil.example\")", title = "=1+1"))
+        )
+        assertTrue(csv, csv.contains(",\"'=HYPERLINK("))
+        assertTrue(csv, csv.contains(",'=1+1,"))
+        assertFalse(csv.contains(",\"=HYPERLINK"))
+    }
 }

@@ -11,9 +11,11 @@ relay.example.com {
         header_up X-Real-IP {remote_host}
     }
 
-    # 可选：仅允许运维 IP 访问 /admin/*（与 relay 的 ADMIN_ALLOW_IPS 可叠加使用）
+    # 可选：仅允许运维 IP 访问所有管理路径，包括 <CS_TOKEN>/admin/*（与 ADMIN_ALLOW_IPS 叠加）。
+    # 注意只匹配 /admin/* 会被带 token 前缀的管理路径绕过；用后缀正则统一匹配。
+    # 这只是纵深防御，服务端 ADMIN_TOKEN/ADMIN_ALLOW_IPS 才是权威控制。
     # @admin_blocked {
-    #     path /admin /admin/*
+    #     path_regexp admin (?:^|/)admin(?:/|$)
     #     not remote_ip 203.0.113.10
     # }
     # respond @admin_blocked 403

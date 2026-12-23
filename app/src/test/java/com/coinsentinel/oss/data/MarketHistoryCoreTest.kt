@@ -78,6 +78,12 @@ class MarketHistoryCoreTest {
         assertEquals("\"a\"\"b\"", MarketHistoryCore.csvEscape("a\"b"))
         assertEquals("\"a\nb\"", MarketHistoryCore.csvEscape("a\nb"))
         assertEquals("\"a\rb\"", MarketHistoryCore.csvEscape("a\rb"))
+        assertEquals("'=1+1", MarketHistoryCore.csvEscape("=1+1"))
+        assertEquals("'+1", MarketHistoryCore.csvEscape("+1"))
+        assertEquals("'-1", MarketHistoryCore.csvEscape("-1"))
+        assertEquals("'@SUM(A1:A2)", MarketHistoryCore.csvEscape("@SUM(A1:A2)"))
+        assertEquals("'\t=1+1", MarketHistoryCore.csvEscape("\t=1+1"))
+        assertEquals("\"'=a,b\"", MarketHistoryCore.csvEscape("=a,b"))
     }
 
     @Test

@@ -75,11 +75,12 @@ CS_CLOUD_RELAY_BASE=https://relay.example.com/<path> \
 
 ## 自建中继
 
-`relay/` 提供一个最小参考中继（Node 18+，无第三方依赖）：
+`relay/` 提供一个最小参考中继（Node.js 22+，无第三方依赖）：
 
 ```bash
 cd relay
-CS_TOKEN=change-me PORT=9000 node server.js
+CS_TOKEN="$(openssl rand -hex 16)" PORT=9000 HOST=127.0.0.1 node server.js
+# 需要发布公告时再设置 ADMIN_TOKEN（至少 32 字节的随机值，且与 CS_TOKEN 不同）
 ```
 
 它支持：
@@ -90,7 +91,7 @@ CS_TOKEN=change-me PORT=9000 node server.js
 - `/fapi/batch`：批量行情
 - `/ws/fstream`、`/ws/dstream`：行情 WebSocket 透传
 - `/announcements`：公开只读公告
-- `/admin/announcements`：公告管理（需配置 `ADMIN_TOKEN`，支持发布/列表/删除、限流、审计与原子持久化）
+- `/admin/announcements`：公告管理（需配置至少 32 字节且与 `CS_TOKEN` 不同的 `ADMIN_TOKEN`，支持发布/列表/删除、限流、审计与原子持久化）
 
 参考中继**不包含**背离雷达、历史基准，也不包含任何交易、诊断或私有数据。需要这些扩展能力时，请按 `docs/RELAY_API.md` 实现兼容接口；App 会在接口不可用时给出明确提示。
 

@@ -784,3 +784,171 @@ test("server 超时与连接上限可配置", async (t) => {
   assert.equal(ctx.server.keepAliveTimeout, 2345);
   assert.equal(ctx.server.maxConnections, 321);
 });
+
+test("令牌策略：拒绝占位、过短、与 CS_TOKEN 相同的管理令牌", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "coinsentinel-relay-token-"));
+  try {
+    const base = {
+      announcementsFile: path.join(dir, "announcements.json"),
+      auditLog: path.join(dir, "audit.log"),
+      logger: silentLogger,
+    };
+    const expectReject = (options, pattern) => {
+      assert.throws(() => createRelayServer({ ...base, ...options }), pattern);
+    };
+    expectReject(
+      { csToken: "", adminToken: "replace-with-a-long-random-admin-token" },
+      /ADMIN_TOKEN/
+    );
+    expectReject({ csToken: "", adminToken: "short-admin-token" }, /ADMIN_TOKEN/);
+    const shared = "same-token-value-".repeat(3);
+    expectReject({ csToken: shared, adminToken: shared }, /ADMIN_TOKEN/);
+    expectReject({ csToken: "change-me", adminToken: "" }, /CS_TOKEN/);
+    expectReject(
+      { csToken: "ok-strong-cs-token", adminToken: "replace-with-a-long-random-admin-token" },
+      /ADMIN_TOKEN/
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("IPv6 同一 /64 共用限流桶，不同 /64 互不影响", async (t) => {
+  const ctx = await startServer(t, {
+    announcementsRatePerMin: 2,
+    trustProxy: true,
+  });
+  const hit = (ip) => request(ctx.port, "GET", "/announcements", { headers: { "X-Real-IP": ip } });
+  assert.equal((await hit("2001:db8:1:2::1")).status, 200);
+  assert.equal((await hit("2001:db8:1:2:ffff::2")).status, 200);
+  assert.equal((await hit("2001:db8:1:2:abcd::3")).status, 429);
+  assert.equal((await hit("2001:db8:1:3::1")).status, 200);
+});
+
+test("TRUST_PROXY 只信任内网对端（可被 TRUSTED_PROXY_IPS 收紧），且不取逗号前缀", async (t) => {
+  const denied = await startServer(t, {
+    adminToken: ADMIN_TOKEN,
+    adminAllowIps: ["203.0.113.9"],
+    trustProxy: true,
+    trustedProxyIps: ["198.51.100.7"],
+  });
+  const r1 = await request(denied.port, "GET", "/admin/announcements", {
+    headers: authHeaders({ "X-Real-IP": "203.0.113.9" }),
+  });
+  assert.equal(r1.status, 403);
+
+  const accepted = await startServer(t, {
+    adminToken: ADMIN_TOKEN,
+    adminAllowIps: ["203.0.113.9"],
+    trustProxy: true,
+    trustedProxyIps: ["127.0.0.1"],
+  });
+  const r2 = await request(accepted.port, "GET", "/admin/announcements", {
+    headers: authHeaders({ "X-Real-IP": "203.0.113.9" }),
+  });
+  assert.equal(r2.status, 200);
+  const r3 = await request(accepted.port, "GET", "/admin/announcements", {
+    headers: authHeaders({ "X-Real-IP": "203.0.113.9, 127.0.0.1" }),
+  });
+  assert.equal(r3.status, 403);
+});
+
+test("上游白名单、批量兼容与响应大小上限", async (t) => {
+  const ctx = await startServer(t, { maxUpstreamBytes: 1024 });
+  const originalFetch = global.fetch;
+  const seen = [];
+  global.fetch = async (url) => {
+    seen.push(String(url));
+    if (String(url).includes("/klines")) {
+      return new Response("x".repeat(4096), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }
+    return new Response(JSON.stringify([{ symbol: "BTCUSDT", lastPrice: "1" }]), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  };
+  t.after(() => {
+    global.fetch = originalFetch;
+  });
+
+  const batch = await request(
+    ctx.port,
+    "GET",
+    "/fapi/batch?symbols=BTCUSDT,ETHUSDT&fmt=2"
+  );
+  assert.equal(batch.status, 200);
+  const upstreamBatch = new URL(seen[seen.length - 1]);
+  assert.equal(upstreamBatch.hostname, "fapi.binance.com");
+  assert.equal(upstreamBatch.searchParams.get("symbols"), '["BTCUSDT","ETHUSDT"]');
+
+  const before = seen.length;
+  const heavy = [
+    "/api/v3/exchangeInfo",
+    "/fapi/v1/exchangeInfo",
+    "/api/v3/ticker/24hr",
+    "/fapi/v1/ticker/24hr",
+    "/gate/api/v4/spot/tickers",
+  ];
+  for (const urlPath of heavy) {
+    const r = await request(ctx.port, "GET", urlPath);
+    assert.equal(r.status, 404, urlPath);
+  }
+  assert.equal(seen.length, before, "被拒绝路径不应触发上游请求");
+
+  const kline = await request(ctx.port, "GET", "/api/v3/klines?symbol=BTCUSDT");
+  assert.equal(kline.status, 502);
+  assert.equal(kline.json.error, "upstream response too large");
+
+  const gate = await request(ctx.port, "GET", "/gate/api/v4/futures/usdt/contracts/BTC_USDT");
+  assert.equal(gate.status, 200);
+  assert.equal(new URL(seen[seen.length - 1]).hostname, "api.gateio.ws");
+
+  const bad = await request(ctx.port, "GET", "/fapi/batch?symbols=BTCUSDT,lowercase");
+  assert.equal(bad.status, 400);
+  const tooMany = Array.from({ length: 21 }, (_, i) => "BTC" + i).join(",");
+  const over = await request(
+    ctx.port,
+    "GET",
+    "/fapi/batch?symbols=" + encodeURIComponent(tooMany)
+  );
+  assert.equal(over.status, 400);
+});
+
+test("上游并发上限：慢请求占满名额时新请求快速返回 503", async (t) => {
+  const originalFetch = global.fetch;
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  let calls = 0;
+  global.fetch = async () => {
+    calls += 1;
+    await gate;
+    return new Response("[]", {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  };
+  t.after(() => {
+    global.fetch = originalFetch;
+    if (release) release();
+  });
+  const ctx = await startServer(t, { maxInflightUpstream: 1 });
+  try {
+    const first = request(ctx.port, "GET", "/api/v3/klines?symbol=BTCUSDT");
+    for (let i = 0; i < 100 && calls === 0; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    assert.equal(calls, 1);
+    const second = await request(ctx.port, "GET", "/api/v3/klines?symbol=ETHUSDT");
+    assert.equal(second.status, 503);
+    assert.equal(second.headers["retry-after"], "1");
+    release();
+    assert.equal((await first).status, 200);
+  } finally {
+    release();
+  }
+});

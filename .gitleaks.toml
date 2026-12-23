@@ -1,0 +1,18 @@
+title = "CoinSentinel secret scan"
+
+[extend]
+useDefault = true
+
+# 默认规则抓不到“具名部署域名”，而测试/文档里硬编码真实中继主机正是本项目发生过的泄露。
+[[rules]]
+id = "non-example-relay-hosting-domain"
+description = "Hard-coded non-example relay hosting hostname"
+regex = '''(?i)\b(?:[a-z0-9-]+\.)+(?:tencentscf\.com|deno\.net|deno\.dev|workers\.dev|vercel\.app|trycloudflare\.com)\b'''
+tags = ["relay", "privacy"]
+
+[allowlist]
+description = "Only scan repository sources; allow the scanner config itself and the official wrapper binary."
+paths = [
+  '''^\.gitleaks\.toml$''',
+  '''^gradle/wrapper/gradle-wrapper\.jar$''',
+]

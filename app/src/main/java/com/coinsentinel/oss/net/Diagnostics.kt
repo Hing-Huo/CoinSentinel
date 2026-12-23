@@ -33,6 +33,9 @@ object Diagnostics {
         Http.derive {
             connectTimeout(10, TimeUnit.SECONDS)
             readTimeout(12, TimeUnit.SECONDS)
+            // 单次读超时挡不住“每几秒滴一个字节”；总超时 + HttpResponse 的全局 2 MiB 上限
+            // 保证恶意/故障中继不能长期占住诊断线程或耗尽内存。
+            callTimeout(15, TimeUnit.SECONDS)
         }
     }
 

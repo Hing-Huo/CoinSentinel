@@ -168,6 +168,11 @@ class SecretGuard {
     /** 该字段当前是否处于「解密失败、等待用户重新输入」状态 */
     fun isBroken(field: String): Boolean = rawFallback.containsKey(field)
 
+    /** 旧版明文/其他未加密存储需要下一次保存时重新加密；加密失败仍回退原值。 */
+    fun markNeedsReencrypt(field: String) {
+        if (loaded[field] == true && !plain[field].isNullOrEmpty()) edited[field] = true
+    }
+
     /** 所有处于失效状态的字段名 */
     fun brokenFields(): Set<String> = rawFallback.keys.toSet()
 
@@ -202,9 +207,10 @@ class SecretGuard {
         }
         val enc = encrypt(p)
         if (enc == null) {
-            // 加密失败：不写新值，保留磁盘旧值。
-            // 绝不能把明文写下去。
-            return fb
+            // 加密失败：不能写新明文，但 Store.saveConfig 是整份 JSON 覆盖，
+            // 返回 null 会让字段从新 JSON 里消失。这里显式回退到旧密文（刚解密成功时
+            // cachedCipher 里仍有旧值），没有旧值才写空；edited 保持 true，下次保存重试。
+            return cachedCipher[field] ?: fb ?: ""
         }
         rawFallback.remove(field)
         cachedCipher[field] = enc

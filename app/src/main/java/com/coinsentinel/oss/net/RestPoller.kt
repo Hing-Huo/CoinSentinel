@@ -257,10 +257,15 @@ class RestPoller(
 
     private fun customHost(): String =
         if (com.coinsentinel.oss.data.RelayConfig.source() == com.coinsentinel.oss.data.RelayConfig.Source.CUSTOM) {
-            com.coinsentinel.oss.data.RelayConfig.redacted()
+            // 这是实际请求基址，必须保留路径 token 与端口；脱敏值只能用于 UI/日志。
+            com.coinsentinel.oss.data.RelayConfig.effectiveBase()
         } else {
             ""
         }
+
+    /** 日志/诊断只展示 scheme://host，绝不含路径 token、userinfo 或查询串。 */
+    private fun safeUrl(url: String): String =
+        com.coinsentinel.oss.data.RelayConfig.sanitize(RelayUrl.redact(url))
 
     // ---------------- 每条链路独立收尾 ----------------
 
@@ -437,7 +442,7 @@ class RestPoller(
                 .build()
         } catch (e: IllegalArgumentException) {
             lastFailReason = "中转地址格式不对（${e.message}）"
-            lastRequestInfo = "GET $url\n→ 失败：$lastFailReason"
+            lastRequestInfo = "GET ${safeUrl(url)}\n→ 失败：$lastFailReason"
             main.post(fallback)
             return
         }
@@ -446,7 +451,7 @@ class RestPoller(
             http.newCall(req).enqueue(object : Callback {
                 override fun onFailure(call: Call, e: IOException) {
                     lastFailReason = NetError.describe(e)
-                    lastRequestInfo = "GET $url\n→ 失败：$lastFailReason"
+                    lastRequestInfo = "GET ${safeUrl(url)}\n→ 失败：$lastFailReason"
                     main.post(fallback)
                 }
 
@@ -462,17 +467,18 @@ class RestPoller(
                     try {
                         response.use { r ->
                             val body = r.body?.string() ?: ""
-                            lastRequestInfo = "GET $url\n→ HTTP ${r.code}  ${body.length} 字节"
+                            lastRequestInfo = "GET ${safeUrl(url)}\n→ HTTP ${r.code}  ${body.length} 字节"
                             if (!r.isSuccessful) {
                                 lastFailReason = "HTTP ${r.code}（被拒绝）"
                                 main.post(fallback)
                                 return
                             }
-                            val parsed = if (isCustom) {
+                            val parsedRaw = if (isCustom) {
                                 Sources.parseBinanceBatch(body)
                             } else {
                                 src.parseBatch?.invoke(body) ?: emptyList()
                             }
+                            val parsed = Sources.onlyRequested(parsedRaw, list)
                             if (parsed.isEmpty()) {
                                 lastFailReason = "数据格式异常"
                                 main.post(fallback)
@@ -534,7 +540,7 @@ class RestPoller(
                     .build()
             } catch (e: IllegalArgumentException) {
                 lastFailReason = "中转地址格式不对（${e.message}）"
-                lastRequestInfo = "GET $url\n→ 失败：$lastFailReason"
+                lastRequestInfo = "GET ${safeUrl(url)}\n→ 失败：$lastFailReason"
                 main.post(finish)
                 continue
             }
@@ -543,7 +549,7 @@ class RestPoller(
                 http.newCall(req).enqueue(object : Callback {
                     override fun onFailure(call: Call, e: IOException) {
                         lastFailReason = NetError.describe(e)
-                        lastRequestInfo = "GET $url\n→ 失败：$lastFailReason"
+                        lastRequestInfo = "GET ${safeUrl(url)}\n→ 失败：$lastFailReason"
                         main.post(finish)
                     }
 
@@ -553,7 +559,7 @@ class RestPoller(
                             response.use { r ->
                                 if (r.isSuccessful) {
                                     val body = r.body?.string() ?: ""
-                                    lastRequestInfo = "GET $url\n→ HTTP ${r.code}  ${body.length} 字节"
+                                    lastRequestInfo = "GET ${safeUrl(url)}\n→ HTTP ${r.code}  ${body.length} 字节"
                                     val t = parser(body)
                                     // seq 对不上 = 旧轮响应：仍然走 finish 收尾，但绝不上报旧价
                                     if (t != null && !stopped && seq == spotSeq) {
@@ -565,7 +571,7 @@ class RestPoller(
                                     }
                                 } else {
                                     lastFailReason = "HTTP ${r.code}"
-                                    lastRequestInfo = "GET $url\n→ HTTP ${r.code}（被拒绝）"
+                                    lastRequestInfo = "GET ${safeUrl(url)}\n→ HTTP ${r.code}（被拒绝）"
                                 }
                             }
                         } catch (e: Exception) {
@@ -657,7 +663,7 @@ class RestPoller(
                 .build()
         } catch (e: IllegalArgumentException) {
             lastFailReason = "中继地址格式不对（${e.message}）"
-            lastRequestInfo = "GET $url\n→ 失败：$lastFailReason"
+            lastRequestInfo = "GET ${safeUrl(url)}\n→ 失败：$lastFailReason"
             if (single) main.post { fetchGateFutures(seq, allSymbols, lastFailReason) }
             else main.post { onDone?.invoke(chunk, 0, false) }
             return
@@ -666,7 +672,7 @@ class RestPoller(
             http.newCall(req).enqueue(object : Callback {
                 override fun onFailure(call: Call, e: IOException) {
                     lastFailReason = NetError.describe(e)
-                    lastRequestInfo = "GET $url\n→ 失败：$lastFailReason"
+                    lastRequestInfo = "GET ${safeUrl(url)}\n→ 失败：$lastFailReason"
                     if (single) {
                         main.post { fetchGateFutures(seq, allSymbols, lastFailReason) }
                     } else {
@@ -688,19 +694,15 @@ class RestPoller(
                     try {
                         response.use { r ->
                             val body = r.body?.string() ?: ""
-                            lastRequestInfo = "GET $url\n→ HTTP ${r.code}  ${body.length} 字节"
+                            lastRequestInfo = "GET ${safeUrl(url)}\n→ HTTP ${r.code}  ${body.length} 字节"
                             if (r.isSuccessful) {
                                 val parsedRaw = Sources.parseBinanceFutures(body)
-                                if (parsedRaw.isNotEmpty()) {
-                                    val byExchange = mapped.entries.associate { it.value.uppercase() to it.key }
-                                    val out = parsedRaw.map { t ->
-                                        val orig = byExchange[t.symbol.uppercase()]
-                                        if (orig != null && !orig.equals(t.symbol, true)) {
-                                            t.copy(symbol = orig)
-                                        } else {
-                                            t
-                                        }
-                                    }
+                                val byExchange = mapped.entries.associate { it.value.uppercase() to it.key }
+                                val out = parsedRaw.mapNotNull { t ->
+                                    val orig = byExchange[t.symbol.uppercase()] ?: return@mapNotNull null
+                                    t.copy(symbol = orig)
+                                }
+                                if (out.isNotEmpty()) {
                                     if (stopped) return
                                     out.forEach { onTicker(it) }
                                     ok = out.size

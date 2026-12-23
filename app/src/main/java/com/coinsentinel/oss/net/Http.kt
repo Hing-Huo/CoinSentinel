@@ -3,6 +3,12 @@ package com.coinsentinel.oss.net
 import okhttp3.ConnectionPool
 import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
+import okhttp3.ResponseBody
+import okio.Buffer
+import okio.BufferedSource
+import okio.ForwardingSource
+import okio.buffer
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 /**
@@ -25,6 +31,8 @@ object Http {
 
     private const val MAX_IDLE_CONNECTIONS = 8
     private const val KEEP_ALIVE_MIN = 5L
+    /** 单个响应体的统一上限：正常 K 线/批量行情远小于此值，防止失陷中继撑爆内存。 */
+    internal const val MAX_RESPONSE_BYTES = 2L * 1024 * 1024
 
     /**
      * 全进程统一的 User-Agent。
@@ -57,10 +65,52 @@ object Http {
             .dispatcher(dispatcher)
             .connectionPool(pool)
             .retryOnConnectionFailure(true)
+            .addInterceptor { chain ->
+                val response = chain.proceed(chain.request())
+                val body = response.body
+                if (body == null || response.code == 101) return@addInterceptor response
+                if (body.contentLength() > MAX_RESPONSE_BYTES) {
+                    response.close()
+                    throw IOException("response body too large")
+                }
+                response.newBuilder().body(CappedResponseBody(body, MAX_RESPONSE_BYTES)).build()
+            }
             .build()
     }
 
     /** 派生客户端：共享连接池与调度器，只覆盖需要的参数 */
     fun derive(block: OkHttpClient.Builder.() -> Unit = {}): OkHttpClient =
         base.newBuilder().apply(block).build()
+
+    /**
+     * 流式统计实际读取字节数；即使带 Content-Length 的普通响应也可能在压缩/分块后超限。
+     * 超过上限立即抛 IOException，不把整个响应读进内存。
+     */
+    internal class CappedResponseBody(
+        private val delegate: ResponseBody,
+        private val maxBytes: Long
+    ) : ResponseBody() {
+        override fun contentType() = delegate.contentType()
+        override fun contentLength() = delegate.contentLength()
+
+        override fun source(): BufferedSource {
+            val upstream = delegate.source()
+            return object : ForwardingSource(upstream) {
+                private var total = 0L
+
+                override fun read(sink: Buffer, byteCount: Long): Long {
+                    val remaining = maxBytes - total
+                    if (remaining < 0) throw IOException("response body too large")
+                    val n = super.read(sink, minOf(byteCount, remaining + 1))
+                    if (n > 0) {
+                        total += n
+                        if (total > maxBytes) throw IOException("response body too large")
+                    }
+                    return n
+                }
+            }.buffer()
+        }
+
+        override fun close() = delegate.close()
+    }
 }

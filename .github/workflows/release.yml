@@ -5,28 +5,48 @@ on:
     tags: [ 'v*' ]
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
     environment: release
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
 
+      - name: Validate release tag
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "tag must be vX.Y.Z"; exit 1; }
+          version="$(sed -n 's/^[[:space:]]*versionName "\([^"]*\)".*/\1/p' app/build.gradle | head -n 1)"
+          [ "$tag" = "v$version" ] || { echo "tag $tag does not match versionName $version"; exit 1; }
+
+      - name: Test
+        run: ./gradlew :app:testSelfhostedDebugUnitTest --no-daemon
+
+      # 测试通过后才解码签名材料；作业只有 contents: read，签名文件在本步骤后只存在于构建 runner。
       - name: Decode release keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.COIN_KEYSTORE_BASE64 }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-
-      - name: Test
-        run: ./gradlew :app:testSelfhostedDebugUnitTest --no-daemon
+          set -euo pipefail
+          [ -n "$KEYSTORE_BASE64" ] || { echo "missing COIN_KEYSTORE_BASE64"; exit 1; }
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          chmod 600 "$RUNNER_TEMP/release.jks"
 
       - name: Build selfhosted release (no relay baked in)
         env:
@@ -48,32 +68,88 @@ jobs:
           CS_CLOUD_RELAY_SEED_IP: ${{ secrets.CS_CLOUD_RELAY_SEED_IP }}
         run: ./gradlew :app:assembleCloudRelease --no-daemon
 
-      - name: Verify APK contents
+      - name: Verify APK contents and signature
         env:
           CLOUD_BASE: ${{ secrets.CS_CLOUD_RELAY_BASE }}
+          CLOUD_SEED_IP: ${{ secrets.CS_CLOUD_RELAY_SEED_IP }}
+          EXPECTED_SIGNER_SHA256: ${{ secrets.COIN_SIGNING_CERT_SHA256 }}
         run: |
+          set -euo pipefail
           python3 - <<'PY'
           import os, zipfile
           cloud = os.environ["CLOUD_BASE"].encode()
+          seed = os.environ.get("CLOUD_SEED_IP", "").encode()
           sh = "app/build/outputs/apk/selfhosted/release/app-selfhosted-release.apk"
           cl = "app/build/outputs/apk/cloud/release/app-cloud-release.apk"
           def has(apk, needle):
               z = zipfile.ZipFile(apk)
               return any(needle in z.read(n) for n in z.namelist())
+          assert cloud.startswith(b"https://"), "cloud relay base is not https"
           assert not has(sh, cloud), "selfhosted APK contains cloud relay"
+          assert not (seed and has(sh, seed)), "selfhosted APK contains cloud seed IP"
           assert has(cl, cloud), "cloud APK missing injected relay"
           print("APK relay injection verified")
           PY
+          APKSIGNER="$(find "$ANDROID_SDK_ROOT/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          [ -x "$APKSIGNER" ] || { echo "apksigner not found"; exit 1; }
+          for apk in \
+            app/build/outputs/apk/selfhosted/release/app-selfhosted-release.apk \
+            app/build/outputs/apk/cloud/release/app-cloud-release.apk; do
+            out="$("$APKSIGNER" verify --verbose --print-certs "$apk")"
+            echo "$out"
+            if echo "$out" | grep -q 'CN=Android Debug'; then
+              echo "refusing debug-signed release APK: $apk"
+              exit 1
+            fi
+            if [ -n "${EXPECTED_SIGNER_SHA256:-}" ]; then
+              echo "$out" | grep -qi "Signer #1 certificate SHA-256 digest: ${EXPECTED_SIGNER_SHA256}" \
+                || { echo "unexpected signer certificate: $apk"; exit 1; }
+            fi
+          done
 
-      - name: Checksums
+      - name: Stage release assets with checksums
         run: |
-          cd app/build/outputs/apk
-          sha256sum selfhosted/release/app-selfhosted-release.apk cloud/release/app-cloud-release.apk > "$RUNNER_TEMP/SHA256SUMS.txt"
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/dist"
+          cp app/build/outputs/apk/selfhosted/release/app-selfhosted-release.apk "$RUNNER_TEMP/dist/"
+          cp app/build/outputs/apk/cloud/release/app-cloud-release.apk "$RUNNER_TEMP/dist/"
+          (cd "$RUNNER_TEMP/dist" && sha256sum app-selfhosted-release.apk app-cloud-release.apk > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
+
+      - name: Upload release assets
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-assets
+          path: ${{ runner.temp }}/dist
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download release assets
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-assets
+          path: dist
+
+      - name: Verify downloaded checksums
+        run: cd dist && sha256sum -c SHA256SUMS.txt
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            app/build/outputs/apk/selfhosted/release/app-selfhosted-release.apk
-            app/build/outputs/apk/cloud/release/app-cloud-release.apk
-            ${{ runner.temp }}/SHA256SUMS.txt
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "CoinSentinel $GITHUB_REF_NAME" \
+            --generate-notes \
+            dist/app-selfhosted-release.apk dist/app-cloud-release.apk dist/SHA256SUMS.txt

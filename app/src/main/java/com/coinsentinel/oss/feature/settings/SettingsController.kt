@@ -645,7 +645,7 @@ class SettingsController(private val act: MainActivity) {
             val v = RelayUrl.normalize(raw)
             if (raw.isNotEmpty() && v.isEmpty()) {
                 etRelay.setText(appliedRelay)
-                toast("地址格式不对，未保存")
+                toast("地址格式不对（仅支持 HTTPS，不要带账号密码或 query），未保存")
                 return
             }
             if (v.isNotEmpty() && !BuildConfig.DEBUG && !v.startsWith("https://")) {
@@ -693,7 +693,9 @@ class SettingsController(private val act: MainActivity) {
                         "HTTP ${r.code}"
                     }
                 } catch (e: Exception) {
-                    e.message ?: "连接失败"
+                    com.coinsentinel.oss.data.RelayConfig.sanitize(
+                        com.coinsentinel.oss.net.NetError.describe(e)
+                    )
                 }
                 ui.post { toast("中继测试：$result") }
             }, "relay-test").start()

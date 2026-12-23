@@ -312,4 +312,28 @@ class SourcesTest {
     fun `只有币安支持批量`() {
         assertEquals(listOf("Binance"), Sources.all.filter { it.batchUrl != null }.map { it.name })
     }
+
+    @Test
+    fun `单币解析忽略响应里被篡改的 symbol`() {
+        val t = Sources.parseBinance("BTCUSDT", """{"symbol":"=HYPERLINK(\"http://evil\")","lastPrice":"100"}""")
+        assertNotNull(t)
+        assertEquals("BTCUSDT", t!!.symbol)
+    }
+
+    @Test
+    fun `批量结果只保留请求过的 symbol 并规范大小写`() {
+        val body = """
+            [
+              {"symbol":"btcusdt","lastPrice":"65000"},
+              {"symbol":"=1+1","lastPrice":"1"},
+              {"symbol":"ETHUSDT","lastPrice":"3000"}
+            ]
+        """.trimIndent()
+        val parsed = Sources.parseBinanceBatch(body)
+        val only = Sources.onlyRequested(parsed, listOf("BTCUSDT"))
+        assertEquals(1, only.size)
+        assertEquals("BTCUSDT", only[0].symbol)
+        assertEquals(65000.0, only[0].price, 1e-9)
+        assertTrue(Sources.onlyRequested(parsed, emptyList()).isEmpty())
+    }
 }
