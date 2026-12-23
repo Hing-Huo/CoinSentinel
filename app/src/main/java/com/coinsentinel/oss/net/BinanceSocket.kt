@@ -212,7 +212,11 @@ class BinanceSocket(
         }
 
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-            Log.w(TAG, "ws fail(gen=$g/${gen}): ${t.javaClass.simpleName} ${t.message}")
+                Log.w(
+                    TAG,
+                    "ws fail(gen=$g/${gen}): ${t.javaClass.simpleName} " +
+                        com.coinsentinel.oss.data.RelayConfig.sanitize(t.message ?: "")
+                )
             // 旧连接被 open() cancel 掉的回调：它已经不代表当前链路，只把自己关掉。
             if (g != gen) {
                 try {

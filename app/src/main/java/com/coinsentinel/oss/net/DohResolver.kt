@@ -91,7 +91,7 @@ object DohResolver : Dns {
         val f: java.util.concurrent.Future<List<InetAddress>> = try {
             dnsExecutor.submit<List<InetAddress>> { Dns.SYSTEM.lookup(hostname) }
         } catch (e: java.util.concurrent.RejectedExecutionException) {
-            Log.w(TAG, "sysdns 池满，跳过系统 DNS：$hostname")
+            Log.w(TAG, "sysdns 池满，跳过系统 DNS：${com.coinsentinel.oss.data.RelayConfig.sanitize(hostname)}")
             return emptyList()
         }
         return try {
