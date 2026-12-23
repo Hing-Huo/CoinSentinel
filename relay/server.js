@@ -5,7 +5,8 @@
  * 能力：
  *   1. 只读行情转发（白名单），改善手机到交易所的网络可达性；
  *   2. /emotion 返回恐慌贪婪指数（仅数值，30 分钟缓存）；
- *   3. 行情 WebSocket 透传（/ws/fstream、/ws/dstream）。
+ *   3. /scan 按币安公开持仓历史与 K 线计算持仓×价格背离榜单（内存缓存）；
+ *   4. 行情 WebSocket 透传（/ws/fstream、/ws/dstream）。
  *
  * 不包含：交易、诊断、模型、历史库、深度、账号或任何私有数据。
  */
@@ -20,6 +21,18 @@ const { URL } = require("url");
 const MAX_UPSTREAM_BYTES = 1024 * 1024;
 const MAX_INFLIGHT_UPSTREAM = 32;
 const MAX_RATE_BUCKETS = 10000;
+const DEFAULT_SCAN_MAX_SYMBOLS = 150;
+const SCAN_CONCURRENCY = 8;
+const SCAN_TTL_MS = 120000;
+// 币安只提供固定周期的持仓历史桶；10m 用 3 根 5m 的首尾跨度实现，保证持仓与价格同桶对齐。
+const SCAN_WINDOWS = {
+  "5m": { oiP: "5m", n: 2, minOi: 0.10, div: 0.5, ext: 1.5 },
+  "10m": { oiP: "5m", n: 3, minOi: 0.15, div: 0.6, ext: 2.0 },
+  "30m": { oiP: "30m", n: 2, minOi: 0.50, div: 1.2, ext: 4.0 },
+  "1h": { oiP: "1h", n: 2, minOi: 1.50, div: 2.0, ext: 10.0 },
+  "2h": { oiP: "2h", n: 2, minOi: 3.00, div: 3.0, ext: 15.0 },
+};
+const SCAN_BUCKET_KEYS = ["planter", "pullback", "resonance", "breakout", "panic", "extreme"];
 const PLACEHOLDER_TOKENS = new Set([
   "change-me",
   "changeme",
@@ -30,7 +43,7 @@ const CAPABILITIES = {
   ok: true,
   api: 1,
   name: "coinsentinel-reference-relay",
-  features: ["relay", "emotion"],
+  features: ["relay", "emotion", "radar"],
 };
 
 const FEAR_URL = "https://api.alternative.me/fng/?limit=1";
@@ -140,6 +153,63 @@ function toInt(value, def, min) {
   return Math.max(min, Math.floor(n));
 }
 
+function toNum(value, def) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : def;
+}
+
+function round2(n) {
+  return Math.round(n * 100) / 100;
+}
+
+// 固定并发上限的并发映射：避免一轮扫描同时向币安打出上百个请求。
+async function mapWithConcurrency(items, limit, worker) {
+  const out = new Array(items.length);
+  let cursor = 0;
+  const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (cursor < items.length) {
+      const idx = cursor++;
+      try {
+        out[idx] = await worker(items[idx]);
+      } catch (e) {
+        out[idx] = null;
+      }
+    }
+  });
+  await Promise.all(runners);
+  return out;
+}
+
+// 按持仓 / 价格变化方向分桶，与 App 的 DivergenceApi.parse 字段严格一致。
+function buildScanResult(period, W, minOi, market, rows, sample, t0) {
+  const buckets = {};
+  for (const k of SCAN_BUCKET_KEYS) buckets[k] = [];
+  for (const r of rows) {
+    if (Math.abs(r.div) >= W.ext) buckets.extreme.push(r);
+    if (r.oi > 0 && r.px > 0) (r.div >= W.div ? buckets.pullback : buckets.resonance).push(r);
+    else if (r.oi > 0) buckets.planter.push(r);
+    else if (r.px > 0) buckets.breakout.push(r);
+    else buckets.panic.push(r);
+  }
+  for (const k of SCAN_BUCKET_KEYS) {
+    buckets[k].sort((a, b) => Math.abs(b.div) - Math.abs(a.div));
+  }
+  return {
+    ok: true,
+    ts: Date.now(),
+    period,
+    market: market === "all" ? "all" : "crypto",
+    window: W.oiP + "×" + W.n,
+    minOi,
+    minDiv: W.div,
+    minExt: W.ext,
+    sample,
+    valid: rows.length,
+    ms: Date.now() - t0,
+    buckets,
+  };
+}
+
 function loadConfig(options) {
   const opt = options || {};
   const env = process.env;
@@ -215,6 +285,12 @@ function loadConfig(options) {
       fromOptOrEnv("maxInflightUpstream", "MAX_INFLIGHT_UPSTREAM", MAX_INFLIGHT_UPSTREAM),
       MAX_INFLIGHT_UPSTREAM,
       1
+    ),
+    // 背离扫描是公开只读中继里最重的操作：限制每轮实际扫描的合约数，
+    // 避免多终端重复触发把币安 openInterestHist 的 IP 配额打满。
+    scanMaxSymbols: Math.min(
+      400,
+      toInt(fromOptOrEnv("scanMaxSymbols", "CS_SCAN_MAX_SYMBOLS", DEFAULT_SCAN_MAX_SYMBOLS), DEFAULT_SCAN_MAX_SYMBOLS, 1)
     ),
   };
 }
@@ -395,10 +471,11 @@ function createRelayServer(options) {
     return e;
   }
 
-  async function fetchJson(url) {
+  async function fetchJson(url, maxBytes) {
     if (inflightUpstream >= cfg.maxInflightUpstream) {
       throw upstreamError("UPSTREAM_BUSY", "upstream concurrency limit reached");
     }
+    const byteLimit = Number.isFinite(maxBytes) && maxBytes > 0 ? maxBytes : cfg.maxUpstreamBytes;
     inflightUpstream += 1;
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), cfg.upstreamTimeoutMs);
@@ -410,7 +487,7 @@ function createRelayServer(options) {
         headers: { "User-Agent": "CoinSentinel-Reference-Relay/1.0" },
       });
       const declared = Number(r.headers.get("content-length"));
-      if (Number.isFinite(declared) && declared > cfg.maxUpstreamBytes) {
+      if (Number.isFinite(declared) && declared > byteLimit) {
         try {
           if (r.body) await r.body.cancel();
         } catch (e) {
@@ -427,7 +504,7 @@ function createRelayServer(options) {
           if (step.done) break;
           if (!step.value) continue;
           total += step.value.byteLength;
-          if (total > cfg.maxUpstreamBytes) {
+          if (total > byteLimit) {
             try {
               await reader.cancel();
             } catch (e) {
@@ -519,6 +596,129 @@ function createRelayServer(options) {
     return proxyJson(res, `${UPSTREAM.fapi}/fapi/v1/ticker/24hr?symbols=${q}`);
   }
 
+  // ---------- 背离雷达（只读、内存缓存） ----------
+  const scanCache = new Map();
+  const scanPending = new Map();
+  let exinfoCache = { at: 0, map: {} };
+
+  async function getContractTypes() {
+    if (Object.keys(exinfoCache.map).length && Date.now() - exinfoCache.at < 6 * 3600_000) {
+      return exinfoCache.map;
+    }
+    const r = await fetchJson(
+      `${UPSTREAM.fapi}/fapi/v1/exchangeInfo`,
+      Math.max(cfg.maxUpstreamBytes, 2 * 1024 * 1024)
+    );
+    if (r.status !== 200) throw new Error("exchangeInfo " + r.status);
+    const j = JSON.parse(r.text);
+    const map = {};
+    for (const x of (j && j.symbols) || []) map[x.symbol] = x.contractType || "";
+    if (Object.keys(map).length) exinfoCache = { at: Date.now(), map };
+    return exinfoCache.map;
+  }
+
+  async function runScan(period, top, minOi, market) {
+    const t0 = Date.now();
+    const W = SCAN_WINDOWS[period];
+    const types = market === "all" ? null : await getContractTypes();
+    const tkRes = await fetchJson(`${UPSTREAM.fapi}/fapi/v1/ticker/24hr`);
+    if (tkRes.status !== 200) throw new Error("ticker " + tkRes.status);
+    const tickers = JSON.parse(tkRes.text);
+    if (!Array.isArray(tickers)) throw new Error("bad ticker");
+    const list = tickers
+      .filter(
+        (t) =>
+          String(t.symbol).endsWith("USDT") &&
+          toNum(t.quoteVolume, 0) >= 1e6 &&
+          toNum(t.lastPrice, 0) > 0
+      )
+      .filter((t) => !types || types[t.symbol] === "PERPETUAL")
+      .sort((a, b) => toNum(b.quoteVolume, 0) - toNum(a.quoteVolume, 0))
+      .slice(0, Math.min(top, cfg.scanMaxSymbols));
+
+    const rows = (
+      await mapWithConcurrency(list, SCAN_CONCURRENCY, async (t) => {
+        const sym = t.symbol;
+        const [ohRes, klRes] = await Promise.all([
+          fetchJson(
+            `${UPSTREAM.fapi}/futures/data/openInterestHist?symbol=${sym}&period=${W.oiP}&limit=${W.n}`
+          ),
+          fetchJson(
+            `${UPSTREAM.fapi}/fapi/v1/klines?symbol=${sym}&interval=${W.oiP}&limit=${W.n + 2}`
+          ),
+        ]);
+        if (ohRes.status !== 200 || klRes.status !== 200) return null;
+        const oh = JSON.parse(ohRes.text);
+        const kl = JSON.parse(klRes.text);
+        if (!Array.isArray(oh) || oh.length < W.n || !Array.isArray(kl) || kl.length < W.n) {
+          return null;
+        }
+        // OI 的 timestamp 是周期结束时间，恰好等于下一根 K 线的 openTime，按开盘价对齐。
+        const openByTs = new Map();
+        for (const k of kl) openByTs.set(toNum(k[0], 0), toNum(k[1], 0));
+        const aligned = (x) => {
+          const oi = toNum(x && x.sumOpenInterestValue, 0);
+          const px = openByTs.get(toNum(x && x.timestamp, 0));
+          return oi > 0 && px > 0 ? { oi, px } : null;
+        };
+        const first = aligned(oh[0]);
+        const last = aligned(oh[oh.length - 1]);
+        if (!first || !last) return null;
+        const oiPct = (last.oi / first.oi - 1) * 100;
+        if (Math.abs(oiPct) < minOi) return null;
+        const pxPct = (last.px / first.px - 1) * 100;
+        return {
+          sym: sym.replace(/USDT$/, ""),
+          oi: round2(oiPct),
+          px: round2(pxPct),
+          div: 0,
+          vol: Math.round(toNum(t.quoteVolume, 0)),
+        };
+      })
+    ).filter(Boolean);
+    for (const r of rows) r.div = round2(r.oi - r.px);
+    return buildScanResult(period, W, minOi, market, rows, list.length, t0);
+  }
+
+  async function serveScan(res, u) {
+    const period = u.searchParams.get("period") || "2h";
+    if (!Object.prototype.hasOwnProperty.call(SCAN_WINDOWS, period)) {
+      return send(res, 400, { ok: false, error: "period must be 5m, 10m, 30m, 1h or 2h" });
+    }
+    const top = toInt(u.searchParams.get("top") || 400, 400, 1);
+    const W = SCAN_WINDOWS[period];
+    const minOi = u.searchParams.has("minOi")
+      ? Math.max(0, toNum(u.searchParams.get("minOi"), W.minOi))
+      : W.minOi;
+    const market = u.searchParams.get("market") === "all" ? "all" : "crypto";
+    const key = period + "|" + top + "|" + minOi + "|" + market;
+    const hit = scanCache.get(key);
+    if (hit && Date.now() - hit.at < SCAN_TTL_MS) {
+      return send(res, 200, { ...hit.body, cache: "HIT" });
+    }
+    if (!scanPending.has(key)) {
+      scanPending.set(
+        key,
+        runScan(period, top, minOi, market).catch((e) => {
+          logError("[relay] scan failed: " + ((e && e.message) || "unknown"));
+          return null;
+        })
+      );
+    }
+    try {
+      const body = await scanPending.get(key);
+      if (!body) {
+        if (hit) return send(res, 200, { ...hit.body, cache: "STALE" });
+        return send(res, 503, { ok: false, error: "scan upstream failed" });
+      }
+      scanCache.set(key, { at: Date.now(), body });
+      if (scanCache.size > 10) scanCache.delete(scanCache.keys().next().value);
+      return send(res, 200, { ...body, cache: "MISS" });
+    } finally {
+      scanPending.delete(key);
+    }
+  }
+
   // ---------- 路由 ----------
   async function handle(req, res, u) {
     const ip = clientIp(req);
@@ -536,6 +736,7 @@ function createRelayServer(options) {
     if (realPath === "/__capabilities") return send(res, 200, CAPABILITIES);
     if (realPath === "/emotion") return serveEmotion(res);
     if (realPath === "/fapi/batch") return serveBatch(res, u);
+    if (realPath === "/scan") return serveScan(res, u);
 
     const up = upstreamFor(realPath, u.searchParams);
     if (!up) return send(res, 404, { ok: false, error: "not found" });

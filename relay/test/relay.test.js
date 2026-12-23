@@ -106,7 +106,7 @@ test("能力发现与路径 token 前缀", async (t) => {
   assert.equal(caps.status, 200);
   assert.equal(caps.json.ok, true);
   assert.equal(caps.json.api, 1);
-  assert.deepEqual(caps.json.features, ["relay", "emotion"]);
+  assert.deepEqual(caps.json.features, ["relay", "emotion", "radar"]);
   assert.equal(caps.headers["cache-control"], "no-store");
 
   const missing = await request(ctx.port, "GET", "/__capabilities");
@@ -329,6 +329,79 @@ test("WebSocket 升级拒绝未列入白名单的浏览器 Origin", async (t) =>
     setTimeout(finish, 1500);
   });
   assert.match(out, /^HTTP\/1\.1 403 Forbidden/);
+});
+
+test("背离雷达 /scan 返回分桶榜单并命中内存缓存", async (t) => {
+  const calls = mockFetch(t, (url) => {
+    if (url.includes("/fapi/v1/exchangeInfo")) {
+      return okJson({
+        symbols: [
+          { symbol: "BTCUSDT", contractType: "PERPETUAL" },
+          { symbol: "ETHUSDT", contractType: "PERPETUAL" },
+          { symbol: "TSLAUSDT", contractType: "TRADIFI_PERPETUAL" },
+        ],
+      });
+    }
+    if (url.includes("/fapi/v1/ticker/24hr")) {
+      return okJson([
+        { symbol: "BTCUSDT", quoteVolume: "2000000", lastPrice: "50000" },
+        { symbol: "ETHUSDT", quoteVolume: "1500000", lastPrice: "3000" },
+        { symbol: "TSLAUSDT", quoteVolume: "5000000", lastPrice: "100" },
+      ]);
+    }
+    const u = new URL(url);
+    const sym = u.searchParams.get("symbol");
+    if (url.includes("/futures/data/openInterestHist")) {
+      const oi = sym === "BTCUSDT" ? ["100", "110"] : ["100", "101"];
+      return okJson([
+        { timestamp: 0, sumOpenInterestValue: oi[0] },
+        { timestamp: 1000, sumOpenInterestValue: oi[1] },
+      ]);
+    }
+    if (url.includes("/fapi/v1/klines")) {
+      return okJson([[0, "100"], [1000, "100"], [2000, "100"], [3000, "100"]]);
+    }
+    throw new Error("unexpected upstream " + url);
+  });
+  const ctx = await startServer(t, { scanMaxSymbols: 10 });
+
+  const bad = await request(ctx.port, "GET", "/scan?period=7d");
+  assert.equal(bad.status, 400);
+
+  const first = await request(ctx.port, "GET", "/scan?period=2h&top=400");
+  assert.equal(first.status, 200);
+  assert.equal(first.json.ok, true);
+  assert.equal(first.json.period, "2h");
+  assert.equal(first.json.window, "2h×2");
+  assert.equal(first.json.minOi, 3);
+  assert.equal(first.json.sample, 2);
+  assert.equal(first.json.valid, 1);
+  assert.equal(first.json.cache, "MISS");
+  assert.equal(first.json.buckets.planter.length, 1);
+  assert.equal(first.json.buckets.planter[0].sym, "BTC");
+  assert.equal(first.json.buckets.planter[0].oi, 10);
+  assert.equal(first.json.buckets.planter[0].px, 0);
+  assert.equal(first.json.buckets.planter[0].div, 10);
+  assert.equal(first.json.buckets.planter[0].vol, 2000000);
+  assert.deepEqual(Object.keys(first.json.buckets).sort(), [
+    "breakout", "extreme", "panic", "planter", "pullback", "resonance",
+  ]);
+
+  const before = calls();
+  const second = await request(ctx.port, "GET", "/scan?period=2h&top=400");
+  assert.equal(second.status, 200);
+  assert.equal(second.json.cache, "HIT");
+  assert.equal(calls(), before, "缓存命中不应产生新的上游请求");
+});
+
+test("背离雷达上游失败时返回 503", async (t) => {
+  mockFetch(t, () => {
+    throw new Error("upstream down");
+  });
+  const ctx = await startServer(t);
+  const r = await request(ctx.port, "GET", "/scan?period=2h&top=400");
+  assert.equal(r.status, 503);
+  assert.equal(r.json.ok, false);
 });
 
 test("server 超时与连接上限可配置", async (t) => {

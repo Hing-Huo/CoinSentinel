@@ -6,8 +6,9 @@
 
 | 接口 | 说明 |
 |---|---|
-| `GET /__capabilities` | 返回 `{ok:true, api:1, features:[...]}`；参考中继的 `features` 包含 `relay`、`emotion`，扩展可实现 `radar`、`baseline` |
+| `GET /__capabilities` | 返回 `{ok:true, api:1, features:[...]}`；参考中继的 `features` 包含 `relay`、`emotion`、`radar`，扩展可实现 `baseline` |
 | `GET /fapi/v1/ping` | 测试连接 |
+| `GET /scan?period=2h&top=400` | 持仓 × 价格背离榜单，详见下方「背离扫描」 |
 
 ## 行情转发（只读）
 
@@ -36,9 +37,17 @@
 
 `fear` 可为 `null`；`value` 范围 0–100。
 
+## 背离扫描
+
+`GET /scan?period=2h&top=400` 计算币安 USD-M 永续的持仓量 × 价格背离榜单，仅使用公开行情接口，不读取账号或私有数据。
+
+- `period`：`5m`、`10m`、`30m`、`1h`、`2h`（默认 `2h`；10m 以 3 根 5m 的跨度实现，保持持仓与价格同桶对齐）。
+- `top`：候选合约上限（默认 400，最大 400）；实际每轮扫描数受 `CS_SCAN_MAX_SYMBOLS` 约束（默认 150），按 24 小时成交额降序取前 N 个永续合约，过滤 `quoteVolume < 1e6` 与非 `PERPETUAL` 合约。可选 `minOi`、`market=all`。
+- 响应字段：`ok`、`ts`、`period`、`market`、`window`、`minOi`、`minDiv`、`minExt`、`sample`、`valid`、`ms`、`cache`（`HIT`/`MISS`/`STALE`）、`buckets`；`buckets` 固定为 `planter`、`pullback`、`resonance`、`breakout`、`panic`、`extreme`，每条含 `sym`、`oi`、`px`、`div`、`vol`。
+- 结果按周期缓存 2 分钟，并发请求合并；上游失败时若存在旧缓存返回 `cache:"STALE"`，否则返回 HTTP 503 `{ok:false,error:"scan upstream failed"}`。
+
 ## 扩展能力（可选）
 
-- `GET /scan?period=2h`：2 小时背离榜单。响应需包含 `ok`、`period`、`ts`、`sample`、`valid`、`minOi`、`minDiv`、`minExt`、`buckets`（`planter/pullback/resonance/breakout/panic/extreme`）。
 - `GET /history/baseline?symbol=BTC`：历史基准。
 
 扩展能力缺失时 App 会显示不可用，不影响核心功能。

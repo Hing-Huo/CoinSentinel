@@ -37,9 +37,10 @@ https://你的域名/<CS_TOKEN>
 - 行情 REST / WS 转发
 - `/fapi/batch` 批量行情
 - `/emotion` 恐慌指数
+- `/scan` 背离雷达榜单（只读公开数据，内存缓存）
 - `/__capabilities` 能力发现
 
-不包含：背离雷达 `/scan?period=2h`、历史基准 `/history/baseline`。这些页面在参考中继下会显示不可用；如需完整能力，请按 `docs/RELAY_API.md` 扩展自己的中继。
+不包含：历史基准 `/history/baseline`。该页面在参考中继下会显示不可用；如需此能力，请按 `docs/RELAY_API.md` 扩展自己的中继。
 
 ## 环境变量
 
@@ -53,6 +54,7 @@ https://你的域名/<CS_TOKEN>
 - `ALLOWED_WS_ORIGINS`：可选，逗号分隔的浏览器 `Origin` 白名单；留空时拒绝所有带 `Origin` 的 WebSocket 升级（原生 App 不发送 `Origin`，不受影响），避免任意网页跨站占用连接额度。
 - `REQUEST_TIMEOUT_MS` / `HEADERS_TIMEOUT_MS` / `KEEP_ALIVE_TIMEOUT_MS` / `MAX_CONNECTIONS`：服务器超时与连接限制。
 - `MAX_WS_CONNECTIONS` / `MAX_WS_PER_IP`：WebSocket 连接总数与单 IP 并发上限。
+- `CS_SCAN_MAX_SYMBOLS`：背离扫描每轮最多实际扫描的永续合约数（1–400，默认 150），用于保护币安公开接口配额。
 
 ## 安全建议
 
